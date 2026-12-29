@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>عَوْن — وكيلك الشخصي الشامل</title>
+  <meta name="description" content="وكيلك الشخصي الذكي الشامل على الآيفون والأندرويد واللابتوب: فريق وكلاء، مواقيت الصلاة، فيديوهات ودرايف، خزنة مشفّرة، متابعة أسعار، ومهارات تلقائية." />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="عَوْن" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- Header -->
+    <header class="card header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">ع</div>
+        <div>
+          <div class="row">
+            <h1>عَوْن — وكيلك الشخصي الشامل</h1>
+            <span id="aiModeBadge" class="badge"><span class="dot dot-pulse"></span> وضع محلي مجاني</span>
+          </div>
+          <p class="brand-sub">ملكك وحدك 100% • يعمل على الآيفون والأندرويد واللابتوب • بياناتك على جهازك فقط</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnUndo" type="button" class="btn btn-warning btn-sm hidden" onclick="performUndo()">تراجع</button>
+        <button id="btnInstallHeader" type="button" class="btn btn-primary btn-sm" onclick="openInstallModal()">تثبيت التطبيق</button>
+        <button id="btnTheme" type="button" class="btn btn-sm" onclick="toggleTheme()" title="تبديل المظهر">داكن</button>
+        <button type="button" class="btn btn-sm" onclick="exportBackup()">نسخة احتياطية</button>
+      </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="nav-tabs" aria-label="أقسام التطبيق">
+      <button class="tab-btn active" data-tab="chat" onclick="switchTab('chat')">المساعد والفريق</button>
+      <button class="tab-btn" data-tab="daily" onclick="switchTab('daily')">الصلاة والأسعار</button>
+      <button class="tab-btn" data-tab="videos" onclick="switchTab('videos')">فيديوهاتي ودرايف <span id="navVideosCount"></span></button>
+      <button class="tab-btn" data-tab="tasks" onclick="switchTab('tasks')">مهامي ومصالحي <span id="navTasksCount"></span></button>
+      <button class="tab-btn" data-tab="skills" onclick="switchTab('skills')">مهاراتي وتليجرام</button>
+      <button class="tab-btn" data-tab="vault" onclick="switchTab('vault')">الخزنة المشفّرة</button>
+      <button class="tab-btn" data-tab="apps" onclick="switchTab('apps')">الحسابات والأمان</button>
+      <button class="tab-btn" data-tab="memory" onclick="switchTab('memory')">ذاكرتي وميزانيتي</button>
+      <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">الإعدادات</button>
+    </nav>
+
+    <!-- 1. CHAT & MULTI-AGENT TEAM -->
+    <section id="tab-chat" class="tab-panel stack fade-in">
+      <!-- Daily Morning Briefing -->
+      <div class="briefing-card stack-sm">
+        <div class="row-between">
+          <div>
+            <div class="bold" style="font-size:14.5px" id="briefingTitle">صباح الخير يا بطل!</div>
+            <div class="small muted" id="briefingDate"></div>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-sm" onclick="speakBriefing()">اقرأه بصوت</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="stopSpeaking()">إيقاف</button>
+          </div>
+        </div>
+        <div class="small" id="briefingText" style="line-height:1.6"></div>
+      </div>
+
+      <div class="grid-stats">
+        <div class="card"><div class="stat-label">مهام مفتوحة</div><div id="statOpenTasks" class="stat-value">0</div></div>
+        <div class="card"><div class="stat-label">فيديوهات بانتظار درايف</div><div id="statPendingVideos" class="stat-value text-link">0</div></div>
+        <div class="card"><div class="stat-label">درع أمان الحسابات</div><div id="statSecurityPct" class="stat-value text-success">0%</div></div>
+        <div class="card"><div class="stat-label">مصاريف الشهر</div><div id="statMonthlySpend" class="stat-value" style="font-size:17px">0 ج.م</div></div>
+      </div>
+
+      <div class="card stack">
+        <div class="row-between">
+          <div>
+            <h2 class="section-title">فريق الوكلاء (اختر التخصص اللي عاوزه)</h2>
+            <p class="section-desc">بدل موظف واحد بيعمل كل حاجة، عندك فريق كامل يشتغل معاك حسب المهمة.</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="clearChat()">مسح المحادثة</button>
+        </div>
+
+        <div id="agentStrip" class="agent-strip"></div>
+
+        <div class="chips">
+          <button type="button" class="chip" onclick="sendQuickPrompt('إيه اللي عليا النهارده؟')">إيه اللي عليا النهارده؟</button>
+          <button type="button" class="chip" onclick="sendQuickPrompt('مواقيت الصلاة النهارده')">مواقيت الصلاة</button>
+          <button type="button" class="chip" onclick="sendQuickPrompt('عايز أنضف حساب فيسبوك وأحميه')">أنضف فيسبوك وأحميه</button>
+          <button type="button" class="chip" onclick="sendQuickPrompt('لخصلي مصاريفي واشتراكاتي')">ملخص مصاريفي</button>
+          <button type="button" class="chip" onclick="sendQuickPrompt('فحص رسالة نصّابة أو رابط مشبوه')">فحص رسالة نصب</button>
+        </div>
+
+        <div id="chatMessages" class="chat-log"></div>
+
+        <form onsubmit="handleChatSubmit(event)" class="row" style="flex-wrap:nowrap;">
+          <button id="btnVoice" type="button" class="btn" onclick="toggleVoiceInput()" title="إدخال صوتي بالعربي">صوت</button>
+          <input id="chatInput" class="input" type="text" autocomplete="off" placeholder="اكتب أمرك بالمصري أو الصق رابط فيديو..." />
+          <button id="btnSendChat" type="submit" class="btn btn-primary">إرسال</button>
+        </form>
+        <p id="voiceStatus" class="small text-link hidden" style="margin:0"></p>
+      </div>
+    </section>
+
+    <!-- 2. PRAYER TIMES, HABITS & PRICE TRACKER -->
+    <section id="tab-daily" class="tab-panel stack hidden fade-in">
+      <!-- Prayer Times -->
+      <div class="card stack">
+        <div class="row-between">
+          <div>
+            <h2 class="section-title">مواقيت الصلاة (حساب فلكي أوفلاين 100%)</h2>
+            <p class="section-desc" id="nextPrayerBanner">جاري الحساب...</p>
+          </div>
+          <select id="citySelect" class="select" style="width:auto; min-width:140px" onchange="changeCity(this.value)">
+            <option value="cairo">القاهرة</option>
+            <option value="giza">الجيزة</option>
+            <option value="alex">الإسكندرية</option>
+            <option value="mansoura">المنصورة</option>
+            <option value="tanta">طنطا</option>
+            <option value="portsaid">بورسعيد</option>
+            <option value="asyut">أسيوط</option>
+            <option value="luxor">الأقصر</option>
+            <option value="aswan">أسوان</option>
+            <option value="sharm">شرم الشيخ</option>
+            <option value="riyadh">الرياض</option>
+            <option value="dubai">دبي</option>
+            <option value="amman">عمّان</option>
+          </select>
+        </div>
+        <div id="prayerGrid" class="prayer-grid"></div>
+      </div>
+
+      <!-- Daily Habits -->
+      <div class="card stack">
+        <div class="row-between">
+          <div>
+            <h2 class="section-title">عاداتك اليومية والالتزام</h2>
+            <p class="section-desc">علّم على عاداتك كل يوم لتبني روتين قوي.</p>
+          </div>
+          <span id="habitsProgressLabel" class="small bold text-success">0/0</span>
+        </div>
+        <div id="habitsGrid" class="grid-2"></div>
+        <form onsubmit="addHabitFromForm(event)" class="row">
+          <input id="habitInput" class="input" style="flex:1; min-width:190px" required type="text" placeholder="أضف عادة يومية جديدة (مثال: مشي 20 دقيقة)" />
+          <button type="submit" class="btn btn-primary">+ إضافة عادة</button>
+        </form>
+      </div>
+
+      <!-- Shopping & Price Tracker -->
+      <div class="card stack">
+        <div>
+          <h2 class="section-title">متابعة أسعار المنتجات (Amazon.eg / Noon / محلي)</h2>
+          <p class="section-desc">احفظ الحاجات اللي ناوي تشتريها وسعرك المستهدف، وهينبهك لما تبقى «فرصة شراء!» مع بحث مباشر في المتاجر.</p>
+        </div>
+        <form onsubmit="addWatchItem(event)" class="form-grid form-grid-shop">
+          <input id="shopName" class="input" required type="text" placeholder="اسم المنتج (مثال: سماعة بلوتوث)" />
+          <input id="shopCurrent" class="input" required type="number" min="1" placeholder="السعر الحالي" />
+          <input id="shopTarget" class="input" required type="number" min="1" placeholder="المستهدف" />
+          <select id="shopStore" class="select">
+            <option value="Amazon.eg">Amazon.eg</option>
+            <option value="Noon">Noon</option>
+            <option value="Jumia">Jumia</option>
+            <option value="محلي">محلي</option>
+          </select>
+          <button type="submit" class="btn btn-primary">+ راقب</button>
+        </form>
+        <div id="shoppingList" class="stack-sm"></div>
+      </div>
+    </section>
+
+    <!-- 3. VIDEOS & GOOGLE DRIVE -->
+    <section id="tab-videos" class="tab-panel stack hidden fade-in">
+      <div class="card stack">
+        <div class="row-between">
+          <div>
+            <h2 class="section-title">مجلد Google Drive الخاص بفيديوهاتك</h2>
+            <p class="section-desc">احفظ رابط مجلد درايف هنا عشان تفتحه بضغطة واحدة من الآيفون والأندرويد واللابتوب.</p>
+          </div>
+          <a id="openDriveFolderBtn" class="btn btn-primary" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer">فتح مجلد درايف</a>
+        </div>
+        <form onsubmit="saveDriveFolder(event)" class="row">
+          <input id="driveFolderInput" class="input mono" style="flex:1; min-width:220px" type="url" placeholder="https://drive.google.com/drive/folders/..." />
+          <button type="submit" class="btn">حفظ رابط المجلد</button>
+        </form>
+        <div class="alert alert-warning">
+          <div class="bold text-warning">طريقة تنزيل الفيديوهات أوتوماتيك على درايف:</div>
+          <ol style="margin:6px 0 0; padding-right:20px;">
+            <li>احفظ الروابط هنا أو ابعتها في الشات أو عن طريق <strong>بوت تليجرام الخاص بيك</strong> (في قسم «مهاراتي وتليجرام»).</li>
+            <li>اضغط <strong>«تحميل awn-videos.txt»</strong> وحطه جنب السكربت الجاهز <code>download_videos_to_drive.bat</code> (ويندوز) أو <code>.sh</code> (ماك/لينكس) جوه مجلد <strong>Google Drive for Desktop</strong>.</li>
+            <li>شغّله دبل كليك — كل الفيديوهات هتنزل MP4 بأعلى جودة وتترفع تلقائي على درايف!</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card stack">
+        <h2 class="section-title">حفظ فيديو جديد في أرشيفك</h2>
+        <form onsubmit="addVideoFromForm(event)" class="form-grid form-grid-vid">
+          <input id="videoUrl" class="input mono" required type="url" placeholder="رابط الفيديو (يوتيوب / فيسبوك / إنستجرام / تيك توك / mp4)" />
+          <input id="videoTitle" class="input" type="text" placeholder="عنوان قصير (اختياري)" />
+          <select id="videoCategory" class="select">
+            <option value="تعليم">تعليم</option>
+            <option value="شغل">شغل</option>
+            <option value="ديني">ديني</option>
+            <option value="وصفات">وصفات</option>
+            <option value="ترفيه">ترفيه</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+          <button type="submit" class="btn btn-primary">+ حفظ</button>
+        </form>
+
+        <div class="divider row-between">
+          <div class="row">
+            <button type="button" class="filter-btn active" data-vfilter="all" onclick="setVideoFilter('all')">الكل</button>
+            <button type="button" class="filter-btn" data-vfilter="pending" onclick="setVideoFilter('pending')">بانتظار التحميل</button>
+            <button type="button" class="filter-btn" data-vfilter="saved" onclick="setVideoFilter('saved')">محفوظ في درايف</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-sm" onclick="copyBatchYtdlpCommand()">نسخ أمر yt-dlp للكل</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="exportVideosTxt()">تحميل awn-videos.txt</button>
+          </div>
+        </div>
+        <div id="videosList" class="stack-sm"></div>
+      </div>
+    </section>
+
+    <!-- 4. TASKS & APPROVALS -->
+    <section id="tab-tasks" class="tab-panel stack hidden fade-in">
+      <div id="approvalsBox" class="alert alert-warning hidden stack-sm">
+        <div class="bold text-warning">إجراءات تنتظر موافقتك قبل التنفيذ</div>
+        <div id="approvalsList" class="stack-sm"></div>
+      </div>
+      <div class="card stack">
+        <h2 class="section-title">إضافة مهمة أو مصلحة جديدة</h2>
+        <form onsubmit="addTaskFromForm(event)" class="form-grid form-grid-task">
+          <input id="taskTitle" class="input" required type="text" placeholder="مثال: تجديد باقة النت أو تنظيم ملفاتي" />
+          <select id="taskCategory" class="select">
+            <option value="شخصي">شخصي</option>
+            <option value="سوشيال">سوشيال</option>
+            <option value="إيميل">إيميل</option>
+            <option value="فلوس">فلوس</option>
+            <option value="أمان">أمان</option>
+            <option value="شغل">شغل</option>
+          </select>
+          <select id="taskPriority" class="select">
+            <option value="normal">عادي</option>
+            <option value="high">مهم</option>
+            <option value="urgent">عاجل</option>
+          </select>
+          <button type="submit" class="btn btn-primary">+ إضافة</button>
+        </form>
+        <div class="divider row-between">
+          <div class="row">
+            <button type="button" class="filter-btn active" data-filter="all" onclick="setTaskFilter('all')">الكل</button>
+            <button type="button" class="filter-btn" data-filter="open" onclick="setTaskFilter('open')">مفتوحة</button>
+            <button type="button" class="filter-btn" data-filter="done" onclick="setTaskFilter('done')">مكتملة</button>
+          </div>
+          <span id="tasksProgressText" class="small muted"></span>
+        </div>
+        <div class="progress"><div id="tasksProgressBar" style="width:0%"></div></div>
+        <div id="tasksList" class="stack-sm"></div>
+      </div>
+    </section>
+
+    <!-- 5. SKILLS, TEMPLATES & TELEGRAM BOT -->
+    <section id="tab-skills" class="tab-panel stack hidden fade-in">
+      <!-- Reusable Skills ("Teach once, run forever") -->
+      <div class="card stack">
+        <div>
+          <h2 class="section-title">مهاراتك الجاهزة (علّمني مرة وأنا أنفّذ دايماً)</h2>
+          <p class="section-desc">اضغط «شغّل» عشان تبعت الأمر للوكيل فوراً، أو أضف مهاراتك الخاصة.</p>
+        </div>
+        <div id="skillsGrid" class="grid-2"></div>
+        <form onsubmit="addSkillFromForm(event)" class="form-grid form-grid-skill divider">
+          <input id="skillName" class="input" required type="text" placeholder="اسم المهارة (مثال: بوست بيع)" />
+          <input id="skillPrompt" class="input" required type="text" placeholder="الأمر اللي يتنفذ كل مرة..." />
+          <button type="submit" class="btn btn-primary">+ حفظ مهارة</button>
+        </form>
+      </div>
+
+      <!-- Quick Copy Templates -->
+      <div class="card stack">
+        <div>
+          <h2 class="section-title">قوالب ردود سريعة (انسخ وابعت في ثانية)</h2>
+          <p class="section-desc">رسائل جاهزة لواتساب وماسنجر والإيميل بأسلوب محترم وعملي.</p>
+        </div>
+        <div id="templatesList" class="grid-2"></div>
+      </div>
+
+      <!-- Telegram-to-Drive Bot Setup -->
+      <div class="card stack">
+        <div>
+          <h2 class="section-title">بوت تليجرام الخاص بيك ← Google Drive تلقائي</h2>
+          <p class="section-desc">ابعت أي رابط فيديو لبوتك من الآيفون أو الأندرويد، ولابتوبك ينزّله فوراً في Google Drive!</p>
+        </div>
+        <div class="card-subtle small stack-sm" style="line-height:1.7">
+          <div>1) افتح <strong>@BotFather</strong> على تليجرام ← اكتب <code>/newbot</code> ← خد الـ <strong>Token</strong> المجاني بتاعك.</div>
+          <div>2) شغّل السكربت الجاهز المرفق في الفولدر: <code>telegram_video_bot.py</code> (محتاج فقط Python و<code>yt-dlp</code>).</div>
+          <div>3) حط التوكن ومسار فولدر <strong>Google Drive for Desktop</strong> لما يسألك أول مرة.</div>
+          <div>4) أي رابط يوتيوب/فيسبوك/إنستجرام/تيك توك تبعته للبوت ← هينزل MP4 تلقائي ويترفع على درايف!</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. ENCRYPTED VAULT -->
+    <section id="tab-vault" class="tab-panel stack hidden fade-in">
+      <div class="alert alert-warning">
+        <div class="bold text-warning">تنبيه أمان مهم جداً:</div>
+        الخزنة هنا بتشفّر بياناتك محلياً بـ <strong>AES-GCM 256-bit + PBKDF2</strong> بكلمة سر رئيسية لا يراها غيرك.
+        <ul style="margin:6px 0 0; padding-right:20px;">
+          <li>خد «نسخة احتياطية» بانتظام لأن مسح المتصفح يمسح البيانات المحلية.</li>
+          <li>إوعى تدي باسورد فيسبوك أو إنستجرام أو واتساب لأي بوت يدخل بدالك (بيعرض الحساب للحظر).</li>
+          <li>لمزامنة الباسوردات بين أجهزتك بأعلى أمان مجاناً، ننصح بـ <strong>Bitwarden</strong>.</li>
+        </ul>
+      </div>
+
+      <div id="vaultLockedView" class="card vault-box stack">
+        <h2 id="vaultLockTitle" class="section-title">الخزنة مقفولة</h2>
+        <p id="vaultLockSubtitle" class="section-desc">اعمل كلمة سر رئيسية قوية لتشفير وفتح خزنتك على الجهاز ده.</p>
+        <form onsubmit="handleVaultUnlock(event)" class="stack-sm">
+          <input id="vaultMasterInput" class="input" type="password" required minlength="6" autocomplete="new-password" placeholder="كلمة السر الرئيسية (6 حروف أو أكثر)" />
+          <input id="vaultMasterConfirm" class="input" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة السر الرئيسية للتأكيد" />
+          <p id="vaultError" class="small text-error bold hidden" style="margin:0"></p>
+          <button id="btnVaultUnlock" type="submit" class="btn btn-primary" style="width:100%">إنشاء وفتح الخزنة</button>
+        </form>
+      </div>
+
+      <div id="vaultUnlockedView" class="card stack hidden">
+        <div class="row-between">
+          <div>
+            <h2 class="section-title text-success">الخزنة مفتوحة ومشفّرة (AES-256)</h2>
+            <p class="section-desc">اقفلها فور ما تخلص.</p>
+          </div>
+          <button type="button" class="btn btn-sm" onclick="lockVault()">قفل الخزنة الآن</button>
+        </div>
+        <form onsubmit="addVaultEntry(event)" class="grid-2 divider">
+          <input id="vSite" class="input" required type="text" placeholder="اسم الموقع أو التطبيق" />
+          <input id="vUser" class="input" type="text" placeholder="الإيميل أو اسم المستخدم" />
+          <div class="row" style="flex-wrap:nowrap;">
+            <input id="vPass" class="input mono" required type="text" placeholder="كلمة السر" oninput="updatePasswordStrength(this.value)" />
+            <button type="button" class="btn btn-sm" onclick="generateStrongPassword()">توليد</button>
+          </div>
+          <input id="vNote" class="input" type="text" placeholder="ملاحظة (اختياري)" />
+          <div class="row-between" style="grid-column: 1 / -1;">
+            <span id="passStrengthLabel" class="small muted">قوة كلمة السر: —</span>
+            <button type="submit" class="btn btn-primary">+ حفظ مشفّر</button>
+          </div>
+        </form>
+        <div class="divider stack-sm">
+          <input id="vSearch" class="input" type="text" oninput="renderVaultEntries()" placeholder="ابحث في الخزنة..." />
+          <div id="vaultEntriesList" class="stack-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. APPS & SAFETY -->
+    <section id="tab-apps" class="tab-panel stack hidden fade-in">
+      <div class="card stack">
+        <div>
+          <h2 class="section-title">مركز ربط تطبيقاتك (الطريقة الآمنة بدون حظر)</h2>
+          <p class="section-desc">وصول مباشر للإعدادات الرسمية لفيسبوك وإنستجرام وواتساب وماسنجر وGmail من غير مشاركة باسوردك.</p>
+        </div>
+        <div id="appsGrid" class="grid-3"></div>
+      </div>
+
+      <div class="card stack">
+        <div class="row-between">
+          <div>
+            <h2 class="section-title">خطة تنظيف وحماية حساباتك</h2>
+            <p class="section-desc">علّم على كل خطوة تخلصها وهيتابع معاك نسبة أمانك.</p>
+          </div>
+          <span id="securityProgressLabel" class="small bold text-success">0%</span>
+        </div>
+        <div class="progress"><div id="securityProgressBar" style="width:0%"></div></div>
+        <div id="securityChecklist" class="stack-sm"></div>
+      </div>
+
+      <div class="card stack">
+        <div>
+          <h2 class="section-title">درع فحص الرسائل والروابط النصّابة</h2>
+          <p class="section-desc">الصق أي رسالة غريبة قبل ما تضغط على أي رابط.</p>
+        </div>
+        <textarea id="scamInput" class="textarea" rows="3" placeholder="مثال: مبروك كسبت 50 ألف جنيه اضغط الرابط وابعت كود OTP..."></textarea>
+        <div class="row">
+          <button type="button" class="btn btn-primary" onclick="analyzeScamMessage()">افحص الرسالة الآن</button>
+          <button type="button" class="btn btn-ghost" onclick="clearScam()">مسح</button>
+        </div>
+        <div id="scamResult" class="alert hidden"></div>
+      </div>
+    </section>
+
+    <!-- 8. MEMORY, BUDGET CAP & SAVINGS GOAL -->
+    <section id="tab-memory" class="tab-panel stack hidden fade-in">
+      <div class="card stack">
+        <div>
+          <h2 class="section-title">ذاكرتي الدائمة (علّم عوْن عنك)</h2>
+          <p class="section-desc">المعلومات دي بتتحفظ عندك وبتتبعت كسياق للذكاء الاصطناعي تلقائياً.</p>
+        </div>
+        <form onsubmit="addMemoryFromForm(event)" class="row">
+          <input id="memoryInput" class="input" style="flex:1; min-width:200px" required type="text" placeholder="مثال: اسمي أحمد، بهتم بتقليل مصاريف الأكل بره" />
+          <button type="submit" class="btn btn-primary">+ احفظ</button>
+        </form>
+        <div id="memoryList" class="stack-sm"></div>
+      </div>
+
+      <!-- Budget Cap & Savings Goal -->
+      <div class="grid-2">
+        <div class="card stack-sm">
+          <div class="row-between">
+            <h2 class="section-title">سقف الصرف الشهري</h2>
+            <span id="budgetCapStatus" class="small bold text-success">آمن</span>
+          </div>
+          <div class="row">
+            <input id="budgetCapInput" class="input" style="flex:1" type="number" min="0" placeholder="مثلاً: 5000 ج.م" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveBudgetCap()">حفظ</button>
+          </div>
+          <div id="budgetCapBarWrap" class="progress"><div id="budgetCapBar" style="width:0%"></div></div>
+          <div id="budgetCapText" class="small muted">حدد سقفك الشهري عشان ينبهك لو قربت تتجاوزه.</div>
+        </div>
+
+        <div class="card stack-sm">
+          <div class="row-between">
+            <h2 class="section-title">هدف التوفير</h2>
+            <span id="savingsPctLabel" class="small bold text-link">0%</span>
+          </div>
+          <div class="grid-2">
+            <input id="savingsNameInput" class="input" type="text" placeholder="الهدف (مثلاً: لابتوب)" />
+            <input id="savingsTargetInput" class="input" type="number" min="0" placeholder="المبلغ المطلوب" />
+          </div>
+          <div class="row">
+            <input id="savingsCurrentInput" class="input" style="flex:1" type="number" min="0" placeholder="المبلغ اللي وفّرته لحد دلوقتي" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveSavingsGoal()">حفظ</button>
+          </div>
+          <div class="progress"><div id="savingsBar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- Expenses & Subscriptions -->
+      <div class="card stack">
+        <div class="row-between">
+          <div>
+            <h2 class="section-title">ميزانيتي واشتراكاتي (بالجنيه المصري)</h2>
+            <p class="section-desc">اعرف فلوسك بتروح فين وراجع الاشتراكات الشهرية.</p>
+          </div>
+          <div style="text-align:left">
+            <div class="small muted">الإجمالي</div>
+            <div id="budgetTotal" class="bold" style="font-size:17px">0 ج.م</div>
+          </div>
+        </div>
+        <form onsubmit="addExpenseFromForm(event)" class="form-grid form-grid-exp">
+          <input id="expTitle" class="input" required type="text" placeholder="البند (مثال: باقة نت / مواصلات)" />
+          <input id="expAmount" class="input" required type="number" min="1" step="0.5" placeholder="المبلغ (ج.م)" />
+          <select id="expType" class="select">
+            <option value="expense">مصروف</option>
+            <option value="subscription">اشتراك شهري</option>
+          </select>
+          <button type="submit" class="btn btn-primary">+ سجل</button>
+        </form>
+        <div class="row small muted">
+          <span>مصاريف يومية: <strong id="budgetExpensesSum" style="color:var(--fg)">0 ج.م</strong></span>
+          <span>اشتراكات متكررة: <strong id="budgetSubsSum" class="text-warning">0 ج.م</strong></span>
+        </div>
+        <div id="expensesList" class="stack-sm"></div>
+      </div>
+    </section>
+
+    <!-- 9. SETTINGS -->
+    <section id="tab-settings" class="tab-panel stack hidden fade-in">
+      <div class="card stack">
+        <div>
+          <h2 class="section-title">موجّه الذكاء الاصطناعي (Multi-Model Router)</h2>
+          <p class="section-desc">المفتاح بيُحفظ داخل جهازك فقط ولا يمر بأي سيرفر وسيط.</p>
+        </div>
+        <div class="grid-2">
+          <label class="radio-card">
+            <input type="radio" name="aiMode" value="auto" onchange="saveAiSettings()" />
+            <div><div class="bold">توجيه ذكي تلقائي (الأفضل!)</div><div class="small muted">يستخدم Gemini لو فيه مفتاح، ولو مفيش يجرب Ollama، ولو مفيش يشتغل محلي بسلاسة.</div></div>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="aiMode" value="local" onchange="saveAiSettings()" />
+            <div><div class="bold">وضع محلي فقط (مجاني وأوفلاين)</div><div class="small muted">بدون نت أو مفاتيح لتنفيذ المهام والفيديوهات والصلاة وفحص النصب.</div></div>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="aiMode" value="gemini" onchange="saveAiSettings()" />
+            <div><div class="bold">Gemini API (باقة جوجل المجانية)</div><div class="small muted">ممتاز في اللهجة المصرية والكتابة والتحليل.</div></div>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="aiMode" value="ollama" onchange="saveAiSettings()" />
+            <div><div class="bold">Ollama (كمبيوترك الخاص)</div><div class="small muted">يشتغل أوفلاين 100% على اللابتوب بموديلات مفتوحة المصدر.</div></div>
+          </label>
+        </div>
+
+        <div id="geminiConfig" class="divider stack-sm hidden">
+          <label class="small bold">مفتاح Gemini API</label>
+          <div class="row">
+            <input id="geminiKeyInput" class="input mono" style="flex:1; min-width:200px" type="password" placeholder="AIza..." />
+            <input id="geminiModelInput" class="input mono" style="width:175px" type="text" value="gemini-2.5-flash" />
+            <button type="button" class="btn btn-primary" onclick="saveAiSettings(true)">حفظ</button>
+          </div>
+          <div class="small muted">احصل على مفتاحك مجاناً من: <a class="text-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a></div>
+        </div>
+
+        <div id="ollamaConfig" class="divider stack-sm hidden">
+          <label class="small bold">عنوان Ollama والموديل</label>
+          <div class="row">
+            <input id="ollamaUrlInput" class="input mono" style="flex:1; min-width:200px" type="text" value="http://localhost:11434" />
+            <input id="ollamaModelInput" class="input mono" style="width:155px" type="text" value="gemma3:4b" />
+            <button type="button" class="btn btn-primary" onclick="saveAiSettings(true)">حفظ</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card stack">
+        <h2 class="section-title">ملكية بياناتك (النسخ الاحتياطي والنقل بين أجهزتك)</h2>
+        <p class="section-desc">احفظ ملف JSON وانقله بين الآيفون والأندرويد واللابتوب (الخزنة تظل مشفّرة داخل الملف).</p>
+        <div class="row">
+          <button type="button" class="btn btn-primary" onclick="exportBackup()">تحميل نسخة احتياطية</button>
+          <label class="btn" style="margin:0">
+            استرجاع من ملف
+            <input type="file" accept="application/json" onchange="importBackup(event)" class="hidden" />
+          </label>
+          <button type="button" class="btn btn-danger" onclick="confirmResetAll()">مسح كل البيانات (Kill Switch)</button>
+        </div>
+      </div>
+
+      <div class="card stack">
+        <div class="row-between">
+          <h2 class="section-title">سجل الشفافية (Audit Log)</h2>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="clearAuditLog()">مسح السجل</button>
+        </div>
+        <div id="auditLogList" class="stack-sm" style="max-height:240px; overflow-y:auto;"></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      عَوْن (الإصدار الشامل PWA) — الآيفون • الأندرويد • اللابتوب • ملكك وحدك 100%
+    </footer>
+  </div>
+
+  <!-- Install Guide Modal -->
+  <div id="installModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeInstallModal()">
+    <div class="modal stack">
+      <div class="row-between">
+        <h2 class="section-title">تثبيت «عَوْن» على الآيفون والأندرويد واللابتوب</h2>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeInstallModal()">إغلاق</button>
+      </div>
+      <button id="btnNativeInstall" type="button" class="btn btn-primary hidden" onclick="triggerNativeInstall()">اضغط هنا للتثبيت المباشر على الجهاز ده</button>
+      <div class="card-subtle stack-sm small">
+        <div class="bold">1) على الآيفون (iPhone — Safari)</div>
+        <div>افتح رابط التطبيق في <strong>Safari</strong> ← اضغط زر المشاركة (<strong>Share</strong>) ← اختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong>.</div>
+      </div>
+      <div class="card-subtle stack-sm small">
+        <div class="bold">2) على الأندرويد (Android — Chrome)</div>
+        <div>افتح رابط التطبيق في <strong>Chrome</strong> ← القائمة (⋮) ← اختر <strong>«تثبيت التطبيق» (Install App)</strong>.</div>
+      </div>
+      <div class="card-subtle stack-sm small">
+        <div class="bold">3) على اللابتوب (Windows / Mac / Linux)</div>
+        <div>دبل كليك على <code>start_windows.bat</code> (ويندوز) أو شغّل <code>start_mac_linux.sh</code> (ماك/لينكس) ← ومن Chrome/Edge دوس أيقونة التثبيت في شريط العنوان.</div>
+      </div>
+      <div class="alert alert-warning small">
+        لتثبيته على الآيفون والأندرويد من أي مكان: اسحب فولدر <code>awn_app</code> وأفلته على <strong>Netlify Drop</strong> أو <strong>GitHub Pages</strong> مجاناً في 30 ثانية — بياناتك تبقى على جهازك أنت فقط!
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
