@@ -547,20 +547,21 @@
         <button type="button" class="btn btn-ghost btn-sm" onclick="closeInstallModal()">إغلاق</button>
       </div>
       <button id="btnNativeInstall" type="button" class="btn btn-primary hidden" onclick="triggerNativeInstall()">اضغط هنا للتثبيت المباشر على الجهاز ده</button>
-      <div class="card-subtle stack-sm small">
-        <div class="bold">1) على الآيفون (iPhone — Safari)</div>
-        <div>افتح رابط التطبيق في <strong>Safari</strong> ← اضغط زر المشاركة (<strong>Share</strong>) ← اختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong>.</div>
+      <div class="row">
+        <a class="btn btn-primary" href="./downloads/awn-android.apk" download>تحميل تطبيق أندرويد (APK)</a>
+        <a class="btn" href="./downloads/awn_app_ready.zip" download>تحميل حزمة اللابتوب (ZIP)</a>
       </div>
       <div class="card-subtle stack-sm small">
-        <div class="bold">2) على الأندرويد (Android — Chrome)</div>
-        <div>افتح رابط التطبيق في <strong>Chrome</strong> ← القائمة (⋮) ← اختر <strong>«تثبيت التطبيق» (Install App)</strong>.</div>
+        <div class="bold">1) على الآيفون (iPhone — Safari)</div>
+        <div>افتح الرابط المباشر في <strong>Safari</strong> ← اضغط زر المشاركة (<strong>Share</strong>) ← اختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong>.</div>
+      </div>
+      <div class="card-subtle stack-sm small">
+        <div class="bold">2) على الأندرويد (Android)</div>
+        <div>اضغط <strong>«تحميل تطبيق أندرويد (APK)»</strong> فوق وثبّته مباشرة، أو من <strong>Chrome</strong> ← القائمة (⋮) ← <strong>«تثبيت التطبيق»</strong>.</div>
       </div>
       <div class="card-subtle stack-sm small">
         <div class="bold">3) على اللابتوب (Windows / Mac / Linux)</div>
-        <div>دبل كليك على <code>start_windows.bat</code> (ويندوز) أو شغّل <code>start_mac_linux.sh</code> (ماك/لينكس) ← ومن Chrome/Edge دوس أيقونة التثبيت في شريط العنوان.</div>
-      </div>
-      <div class="alert alert-warning small">
-        لتثبيته على الآيفون والأندرويد من أي مكان: اسحب فولدر <code>awn_app</code> وأفلته على <strong>Netlify Drop</strong> أو <strong>GitHub Pages</strong> مجاناً في 30 ثانية — بياناتك تبقى على جهازك أنت فقط!
+        <div>ثبّته مباشرة من Chrome/Edge (أيقونة التثبيت في شريط العنوان)، أو حمّل ملف <strong>ZIP</strong> وفك الضغط وشغّل <code>start_windows.bat</code> + سكربتات Google Drive وبوت تليجرام.</div>
       </div>
     </div>
   </div>
