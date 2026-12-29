@@ -1,4 +1,7 @@
-// Awn (عَوْن) — All-in-One Cross-Platform Offline PWA
+// Awn (عَوْن) v2.1 — All-in-One Cross-Platform Offline PWA
+// Features: Streaming Gemini Flash + Claude API + Ollama, Vision receipts, Hands-Free Voice,
+// Android Share Sheet video capture, Drive sync, Pomodoro, Installment & Zakat calculators,
+// Account Health Monitor (zero passwords), AES-256 Vault, AES-256 Cross-Device Sync.
 'use strict';
 
 const STORAGE_KEY = 'awn_personal_ai_pwa_v2';
@@ -40,6 +43,13 @@ const DEFAULT_SECURITY_ITEMS = [
   { id: 'bitwarden_tip', done: false, title: 'تثبيت مدير باسوردات رسمي مجاني (Bitwarden)', desc: 'أفضل أداة مجانية ومفتوحة المصدر لمزامنة الباسوردات.', url: 'https://bitwarden.com/', linkLabel: 'Bitwarden' }
 ];
 
+const DEFAULT_MONITORED_ACCOUNTS = [
+  { id: 'acc_fb', name: 'فيسبوك الشخصي', handle: '', twoFa: false, lastCheck: '', lastPassChange: '' },
+  { id: 'acc_ig', name: 'إنستجرام', handle: '', twoFa: false, lastCheck: '', lastPassChange: '' },
+  { id: 'acc_wa', name: 'واتساب', handle: '', twoFa: false, lastCheck: '', lastPassChange: '' },
+  { id: 'acc_gm', name: 'Gmail الأساسي', handle: '', twoFa: false, lastCheck: '', lastPassChange: '' }
+];
+
 const APPS_DATA = [
   { name: 'فيسبوك', status: 'حماية يدوية آمنة', note: 'لا تضع باسوردك في أي بوت لتفادي الحظر — استخدم الفحص الرسمي.', url: 'https://www.facebook.com/privacy/checkup/', color: 'var(--link)' },
   { name: 'إنستجرام', status: 'حماية يدوية آمنة', note: 'مراجعة نشاطك وأجهزة الدخول من مركز الحسابات الرسمي.', url: 'https://accountscenter.meta.com/', color: 'var(--warning)' },
@@ -79,11 +89,21 @@ function nowIso() { return new Date().toISOString(); }
 function todayKey() { return new Date().toISOString().slice(0, 10); }
 function formatTime() { return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); }
 function formatTimeFull() { return new Date().toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }); }
+function daysSince(isoOrDate) {
+  if (!isoOrDate) return Infinity;
+  const d = new Date(isoOrDate);
+  if (Number.isNaN(d.getTime())) return Infinity;
+  return Math.floor((Date.now() - d.getTime()) / 86400000);
+}
 
 function defaultState() {
   return {
     activeAgent: 'general',
     city: 'cairo',
+    handsFree: false,
+    prayerNotify: false,
+    pomoSessions: 0,
+    pomoDate: todayKey(),
     tasks: [
       { id: uid(), title: 'راجع الأجهزة اللي فاتحة حساب فيسبوك من «الحسابات والأمان»', category: 'أمان', priority: 'high', status: 'open', createdAt: nowIso() },
       { id: uid(), title: 'اربط مجلد Google Drive في قسم «فيديوهاتي ودرايف»', category: 'شغل', priority: 'normal', status: 'open', createdAt: nowIso() },
@@ -99,17 +119,20 @@ function defaultState() {
     shopping: [],
     skills: DEFAULT_SKILLS.map((x) => ({ ...x })),
     habits: DEFAULT_HABITS.map((x) => ({ ...x })),
+    monitoredAccounts: DEFAULT_MONITORED_ACCOUNTS.map((x) => ({ ...x })),
     securityChecklist: DEFAULT_SECURITY_ITEMS.map((x) => ({ ...x })),
     chat: [{
       role: 'assistant',
-      text: 'أهلاً بيك يا بطل! أنا «عَوْن» الشامل — كل حاجة طلبتها + كل اقتراحاتي في برنامج واحد:\n• فريق وكلاء متخصصين (عام، باحث، مالي، أمان، محتوى، إنجليزي)\n• مواقيت الصلاة أوفلاين + العادات اليومية + متابعة أسعار Amazon/Noon\n• أرشيف فيديوهات + Google Drive + بوت تليجرام جاهز\n• خزنة مشفّرة AES-256 + درع فحص النصب + خطة حماية فيسبوك وإنستجرام\n• ملخص صباحي بصوت عالي + مهارات وقوالب جاهزة\n\nجرب تبعتلي أمر أو رابط فيديو دلوقتي!',
+      text: 'أهلاً بيك يا بطل! تم ترقية «عَوْن» للإصدار v2.1:\n• رد فائق السرعة (Streaming لحظي) + دعم Claude API وGemini Flash وOllama\n• تصوير الفواتير والمنتجات (زر «صورة» جنب الشات)\n• مشاركة أي فيديو من YouTube/TikTok/Facebook مباشرة ← عَوْن\n• رد صوتي تلقائي (Hands-Free) + تنبيهات مواقيت الصلاة\n• لوحة مراقبة حساباتك (2FA + آخر مراجعة) بدون حفظ أي باسورد\n• مؤقت تركيز Pomodoro + حاسبة الأقساط والزكاة + مزامنة مشفّرة AES-256!',
       time: formatTime()
     }],
-    auditLog: [{ id: uid(), text: 'تم تشغيل عَوْن الشامل.', time: formatTimeFull() }],
+    auditLog: [{ id: uid(), text: 'تم تشغيل عَوْن v2.1 الشامل.', time: formatTimeFull() }],
     settings: {
       aiMode: 'auto',
       geminiKey: '',
       geminiModel: 'gemini-2.5-flash',
+      claudeKey: '',
+      claudeModel: 'claude-haiku-4-5-20251001',
       ollamaUrl: 'http://localhost:11434',
       ollamaModel: 'gemma3:4b'
     },
@@ -126,6 +149,14 @@ let vaultEntries = [];
 let recognition = null;
 let isListening = false;
 let deferredInstallPrompt = null;
+let pendingImage = null; // { mimeType, base64, dataUrl, name }
+let lastNotifiedPrayer = '';
+
+// Pomodoro runtime state
+let pomoDurationMin = 25;
+let pomoRemainingSec = 25 * 60;
+let pomoInterval = null;
+let pomoLabelText = 'شغل عميق';
 
 function loadState() {
   try {
@@ -139,6 +170,7 @@ function loadState() {
       settings: { ...def.settings, ...(parsed.settings || {}) },
       savingsGoal: { ...def.savingsGoal, ...(parsed.savingsGoal || {}) },
       securityChecklist: Array.isArray(parsed.securityChecklist) && parsed.securityChecklist.length ? parsed.securityChecklist : def.securityChecklist,
+      monitoredAccounts: Array.isArray(parsed.monitoredAccounts) ? parsed.monitoredAccounts : def.monitoredAccounts,
       videos: Array.isArray(parsed.videos) ? parsed.videos : [],
       shopping: Array.isArray(parsed.shopping) ? parsed.shopping : [],
       skills: Array.isArray(parsed.skills) && parsed.skills.length ? parsed.skills : def.skills,
@@ -177,6 +209,21 @@ function logAudit(text) {
 
 function copyText(txt, label) {
   navigator.clipboard?.writeText(txt).then(() => showToast(`تم نسخ ${label}`)).catch(() => showToast('تعذّر النسخ تلقائياً'));
+}
+
+// Universal File Save (Native Android APK bridge + Web Blob download)
+function downloadOrSaveFile(filename, content, mimeType) {
+  if (window.AwnAndroid && typeof window.AwnAndroid.saveFile === 'function') {
+    window.AwnAndroid.saveFile(filename, content, mimeType);
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type: mimeType }));
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
 }
 
 // Theme
@@ -228,6 +275,28 @@ function switchTab(name) {
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
 }
 
+// ====== INCOMING SHARE SHEET HANDLER (YouTube / TikTok / Facebook -> Videos & Drive) ======
+function handleSharedIncoming() {
+  const params = new URLSearchParams(location.search);
+  const rawJoined = [params.get('url') || '', params.get('text') || '', params.get('shared') || ''].join(' ').trim();
+  if (!rawJoined) return false;
+  const match = rawJoined.match(/(https?:\/\/[^\s]+)/i);
+  if (!match) return false;
+  const sharedUrl = match[1];
+  const rawTitle = (params.get('title') || '').trim() || rawJoined.replace(sharedUrl, '').trim() || (detectPlatform(sharedUrl) + ' — فيديو مُشارَك');
+  if (!state.videos.some((v) => v.url === sharedUrl)) {
+    state.videos.unshift({ id: uid(), url: sharedUrl, title: rawTitle.slice(0, 90), category: guessVideoCategory(sharedUrl), status: 'pending', createdAt: nowIso() });
+    logAudit(`استقبل فيديو عبر المشاركة: ${rawTitle.slice(0, 45)}`);
+    saveState();
+  }
+  history.replaceState(null, '', location.pathname + '#videos');
+  renderVideos();
+  updateStats();
+  switchTab('videos');
+  showToast('تم حفظ الفيديو المُشارَك في «فيديوهاتي ودرايف»!');
+  return true;
+}
+
 // ====== ASTRONOMICAL PRAYER TIMES (OFFLINE) ======
 function rad(d) { return d * Math.PI / 180; }
 function deg(r) { return r * 180 / Math.PI; }
@@ -258,8 +327,7 @@ function computePrayerTimes(cityKey, dateObj = new Date()) {
     return sunAngleTime(angle, true);
   }
 
-  // Approximate Egypt DST? Use user's local browser offset when in Egypt/matching zone if desired; keep standard tz from table cleanly.
-  const list = [
+  return [
     { key: 'fajr', name: 'الفجر', time: sunAngleTime(c.fajr, false) },
     { key: 'sunrise', name: 'الشروق', time: sunAngleTime(0.833, false) },
     { key: 'dhuhr', name: 'الظهر', time: noon },
@@ -267,16 +335,13 @@ function computePrayerTimes(cityKey, dateObj = new Date()) {
     { key: 'maghrib', name: 'المغرب', time: sunAngleTime(0.833, true) },
     { key: 'isha', name: 'العشاء', time: sunAngleTime(c.isha, true) }
   ];
-  return list;
 }
 
 function fmtHour(h) {
   const totalMin = Math.round(fixHour(h) * 60);
   const hh = Math.floor(totalMin / 60) % 24;
   const mm = totalMin % 60;
-  const suffix = hh >= 12 ? 'م' : 'ص';
-  const h12 = hh % 12 || 12;
-  return `${h12}:${String(mm).padStart(2, '0')} ${suffix}`;
+  return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'م' : 'ص'}`;
 }
 
 function getNextPrayerInfo() {
@@ -284,21 +349,55 @@ function getNextPrayerInfo() {
   const now = new Date();
   const nowHrs = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
   const next = list.find((p) => p.key !== 'sunrise' && p.time > nowHrs) || { ...list[0], tomorrow: true };
-  let diffMin = Math.round((next.time - nowHrs + (next.tomorrow ? 24 : 0)) * 60);
-  const dh = Math.floor(diffMin / 60), dm = diffMin % 60;
-  return { list, next, diffText: `${dh > 0 ? dh + ' س ' : ''}${dm} د` };
+  const diffMin = Math.round((next.time - nowHrs + (next.tomorrow ? 24 : 0)) * 60);
+  return { list, next, diffMin, diffText: `${Math.floor(diffMin / 60) > 0 ? Math.floor(diffMin / 60) + ' س ' : ''}${diffMin % 60} د` };
 }
 
-function changeCity(val) {
-  state.city = val;
+function changeCity(val) { state.city = val; saveState(); renderPrayers(); renderBriefing(); }
+
+async function togglePrayerNotifications() {
+  if (!state.prayerNotify) {
+    if (!('Notification' in window)) {
+      showToast('متصفحك لا يدعم الإشعارات — هينبّهك صوتياً جوه التطبيق.');
+      state.prayerNotify = true;
+    } else {
+      const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (perm !== 'granted') { showToast('اسمح بالإشعارات من المتصفح عشان يوصلك التنبيه.'); return; }
+      state.prayerNotify = true;
+      showToast('تم تفعيل تنبيهات الصلاة (قبل الأذان بـ 5 دقائق)!');
+    }
+  } else {
+    state.prayerNotify = false;
+    showToast('تم إيقاف تنبيهات الصلاة.');
+  }
   saveState();
-  renderPrayers();
-  renderBriefing();
+  renderPrayerNotifyBtn();
+}
+function renderPrayerNotifyBtn() {
+  const btn = document.getElementById('btnPrayerNotify');
+  if (!btn) return;
+  btn.classList.toggle('on', !!state.prayerNotify);
+  btn.textContent = `تنبيهات الصلاة: ${state.prayerNotify ? 'شغّال' : 'مقفول'}`;
+}
+function checkPrayerNotification() {
+  if (!state.prayerNotify) return;
+  const { next, diffMin } = getNextPrayerInfo();
+  const key = `${todayKey()}_${next.key}`;
+  if (diffMin <= 5 && diffMin >= 0 && lastNotifiedPrayer !== key) {
+    lastNotifiedPrayer = key;
+    playBeep();
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification('عَوْن — تنبيه الصلاة', { body: `باقي ${diffMin} دقيقة على صلاة ${next.name} (${fmtHour(next.time)})` });
+    } else {
+      showToast(`تنبيه الصلاة: باقي ${diffMin} د على ${next.name}`);
+    }
+  }
 }
 
 function renderPrayers() {
   const sel = document.getElementById('citySelect');
   if (sel) sel.value = state.city || 'cairo';
+  renderPrayerNotifyBtn();
   const { list, next, diffText } = getNextPrayerInfo();
   const cityName = (CITIES[state.city] || CITIES.cairo).name;
   document.getElementById('nextPrayerBanner').textContent = `الصلاة القادمة في ${cityName}: ${next.name} (${fmtHour(next.time)}) — متبقي ${diffText}`;
@@ -306,8 +405,113 @@ function renderPrayers() {
     <div class="prayer-box ${p.key === next.key ? 'next' : ''}">
       <div class="prayer-name">${p.name}</div>
       <div class="prayer-time">${fmtHour(p.time)}</div>
-    </div>
-  `).join('');
+    </div>`).join('');
+}
+
+// ====== POMODORO FOCUS TIMER ======
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 660;
+    gain.gain.value = 0.12;
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start();
+    setTimeout(() => { osc.stop(); ctx.close(); }, 350);
+  } catch {}
+}
+function renderPomodoro() {
+  if (state.pomoDate !== todayKey()) { state.pomoDate = todayKey(); state.pomoSessions = 0; saveState(); }
+  const m = Math.floor(pomoRemainingSec / 60);
+  const s = pomoRemainingSec % 60;
+  document.getElementById('pomoDisplay').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  document.getElementById('pomoLabel').textContent = pomoLabelText;
+  document.getElementById('pomoSessionsCount').textContent = state.pomoSessions || 0;
+  document.getElementById('btnPomoStart').textContent = pomoInterval ? 'إيقاف مؤقت' : 'ابدأ التركيز';
+}
+function setPomodoroMode(min, label, btn) {
+  if (pomoInterval) { clearInterval(pomoInterval); pomoInterval = null; }
+  pomoDurationMin = min;
+  pomoRemainingSec = min * 60;
+  pomoLabelText = label;
+  document.querySelectorAll('[data-pomo]').forEach((b) => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderPomodoro();
+}
+function togglePomodoro() {
+  if (pomoInterval) {
+    clearInterval(pomoInterval);
+    pomoInterval = null;
+    renderPomodoro();
+    return;
+  }
+  pomoInterval = setInterval(() => {
+    pomoRemainingSec--;
+    if (pomoRemainingSec <= 0) {
+      clearInterval(pomoInterval);
+      pomoInterval = null;
+      pomoRemainingSec = 0;
+      playBeep();
+      if (pomoDurationMin >= 20) {
+        state.pomoSessions = (state.pomoSessions || 0) + 1;
+        state.pomoDate = todayKey();
+        saveState();
+        logAudit('أكمل جلسة تركيز (Pomodoro) كاملة!');
+      }
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('عَوْن — انتهت الجلسة!', { body: `${pomoLabelText} خلصت — عاش يا بطل!` });
+      }
+      showToast(`خلصت جلسة «${pomoLabelText}»! عاش يا بطل!`);
+      pomoRemainingSec = pomoDurationMin * 60;
+    }
+    renderPomodoro();
+  }, 1000);
+  renderPomodoro();
+}
+function resetPomodoro() {
+  if (pomoInterval) { clearInterval(pomoInterval); pomoInterval = null; }
+  pomoRemainingSec = pomoDurationMin * 60;
+  renderPomodoro();
+}
+
+// ====== INSTALLMENT & ZAKAT CALCULATORS ======
+function calcInstallment() {
+  const price = parseFloat(document.getElementById('instPrice').value) || 0;
+  const down = parseFloat(document.getElementById('instDown').value) || 0;
+  const months = Math.max(1, parseInt(document.getElementById('instMonths').value, 10) || 12);
+  const monthly = parseFloat(document.getElementById('instMonthly').value) || 0;
+  if (!(price > 0) || !(monthly > 0)) {
+    ['instTotal', 'instExtra', 'instPct', 'instFinanced'].forEach((id) => { document.getElementById(id).textContent = '—'; });
+    return;
+  }
+  const financed = Math.max(0, price - down);
+  const total = down + monthly * months;
+  const extra = total - price;
+  const pct = price > 0 ? Math.round((extra / price) * 1000) / 10 : 0;
+  document.getElementById('instTotal').textContent = Math.round(total).toLocaleString('ar-EG') + ' ج.م';
+  document.getElementById('instExtra').textContent = Math.round(extra).toLocaleString('ar-EG') + ' ج.م';
+  document.getElementById('instPct').textContent = pct + '%';
+  document.getElementById('instFinanced').textContent = Math.round(financed).toLocaleString('ar-EG') + ' ج.م';
+}
+function calcZakat() {
+  const goldPrice = parseFloat(document.getElementById('zakatGoldPrice').value) || 0;
+  const cash = parseFloat(document.getElementById('zakatCash').value) || 0;
+  const assets = parseFloat(document.getElementById('zakatAssets').value) || 0;
+  const debt = parseFloat(document.getElementById('zakatDebt').value) || 0;
+  const nisab = goldPrice * 85;
+  const net = Math.max(0, cash + assets - debt);
+  const box = document.getElementById('zakatResult');
+  if (goldPrice <= 0) { box.className = 'alert alert-warning small'; box.textContent = 'اكتب سعر جرام الذهب عيار 24 لحساب النصاب.'; return; }
+  if (net >= nisab && nisab > 0) {
+    const zakat = net * 0.025;
+    box.className = 'alert alert-warning small';
+    box.innerHTML = `<div class="bold text-warning">تجب الزكاة!</div>صافي المال: <strong>${Math.round(net).toLocaleString('ar-EG')} ج.م</strong> • النصاب (85 جم ذهب): <strong>${Math.round(nisab).toLocaleString('ar-EG')} ج.م</strong><br/>مقدار الزكاة (2.5%): <strong class="text-success">${Math.round(zakat).toLocaleString('ar-EG')} ج.م</strong>`;
+  } else {
+    box.className = 'alert alert-success small';
+    box.innerHTML = `صافي المال: <strong>${Math.round(net).toLocaleString('ar-EG')} ج.م</strong> أقل من النصاب (<strong>${Math.round(nisab).toLocaleString('ar-EG')} ج.م</strong>) — لا تجب الزكاة حالياً.`;
+  }
 }
 
 // ====== MORNING BRIEFING + TTS ======
@@ -318,65 +522,51 @@ function buildBriefingText() {
   const spend = state.expenses.reduce((s, e) => s + Number(e.amount), 0);
   const { next, diffText } = getNextPrayerInfo();
   const cityName = (CITIES[state.city] || CITIES.cairo).name;
-  let txt = `عندك ${openTasks} مهام مفتوحة، و${pendingVids} فيديوهات بانتظار درايف، وإجمالي مصاريفك المسجلة ${spend.toLocaleString('ar-EG')} جنيه.`;
-  if (deals > 0) txt += ` وبشرى حلوة: عندك ${deals} منتج وصل للسعر المستهدف!`;
-  txt += ` والصلاة القادمة في ${cityName} هي ${next.name} بعد ${diffText}.`;
+  const warnAccs = (state.monitoredAccounts || []).filter((a) => !a.twoFa || daysSince(a.lastCheck) > 30).length;
+  let txt = `عندك ${openTasks} مهام مفتوحة، و${pendingVids} فيديوهات بانتظار درايف، ومصاريفك المسجلة ${spend.toLocaleString('ar-EG')} جنيه.`;
+  if (warnAccs > 0) txt += ` وتنبيه أمان: ${warnAccs} حساب محتاج مراجعة.`;
+  if (deals > 0) txt += ` وبشرى حلوة: ${deals} منتج وصل للسعر المستهدف!`;
+  txt += ` والصلاة القادمة في ${cityName}: ${next.name} بعد ${diffText}.`;
   return txt;
 }
-
 function renderBriefing() {
   const hr = new Date().getHours();
-  const greet = hr < 12 ? 'صباح الخير والبركة يا بطل!' : hr < 18 ? 'مساء الفل والنشاط يا بطل!' : 'مساء الخير، يومك كان جميل!';
-  document.getElementById('briefingTitle').textContent = greet;
+  document.getElementById('briefingTitle').textContent = hr < 12 ? 'صباح الخير والبركة يا بطل!' : hr < 18 ? 'مساء الفل والنشاط يا بطل!' : 'مساء الخير، يومك كان جميل!';
   document.getElementById('briefingDate').textContent = new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   document.getElementById('briefingText').textContent = buildBriefingText();
 }
-
-function speakBriefing() {
-  if (!('speechSynthesis' in window)) { showToast('متصفحك لا يدعم القراءة الصوتية.'); return; }
+function speakText(text) {
+  if (!('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(buildBriefingText());
+  const clean = String(text).replace(/https?:\/\/\S+/g, 'رابط').replace(/[*#_`]/g, '');
+  const u = new SpeechSynthesisUtterance(clean.slice(0, 500));
   u.lang = 'ar-EG';
-  u.rate = 0.98;
+  u.rate = 1.02;
   window.speechSynthesis.speak(u);
 }
+function speakBriefing() { speakText(buildBriefingText()); }
 function stopSpeaking() { window.speechSynthesis?.cancel(); }
 
 // ====== HABITS ======
 function toggleHabit(id) {
-  const h = state.habits.find((x) => x.id === id);
-  if (!h) return;
+  const h = state.habits.find((x) => x.id === id); if (!h) return;
   const today = todayKey();
   if (h.doneDate === today) { h.doneDate = ''; h.streak = Math.max(0, (h.streak || 1) - 1); }
   else { h.doneDate = today; h.streak = (h.streak || 0) + 1; }
-  saveState();
-  renderHabits();
-}
-function addHabitFromForm(e) {
-  e.preventDefault();
-  const inp = document.getElementById('habitInput');
-  const name = inp.value.trim(); if (!name) return;
-  state.habits.push({ id: uid(), name, doneDate: '', streak: 0 });
-  inp.value = '';
-  saveState(); renderHabits(); showToast('تمت إضافة العادة!');
-}
-function deleteHabit(id) {
-  state.habits = state.habits.filter((x) => x.id !== id);
   saveState(); renderHabits();
 }
+function addHabitFromForm(e) {
+  e.preventDefault(); const inp = document.getElementById('habitInput'); const name = inp.value.trim(); if (!name) return;
+  state.habits.push({ id: uid(), name, doneDate: '', streak: 0 }); inp.value = ''; saveState(); renderHabits(); showToast('تمت إضافة العادة!');
+}
+function deleteHabit(id) { state.habits = state.habits.filter((x) => x.id !== id); saveState(); renderHabits(); }
 function renderHabits() {
   const today = todayKey();
   const doneCount = state.habits.filter((h) => h.doneDate === today).length;
   document.getElementById('habitsProgressLabel').textContent = `${doneCount} / ${state.habits.length} النهارده`;
   document.getElementById('habitsGrid').innerHTML = state.habits.map((h) => {
     const done = h.doneDate === today;
-    return `<div class="row" style="flex-wrap:nowrap;">
-      <button type="button" class="habit-btn ${done ? 'done' : ''}" onclick="toggleHabit('${h.id}')">
-        <span>${done ? '✓ ' : '○ '}${escapeHtml(h.name)}</span>
-        <span class="small muted">${h.streak || 0} يوم</span>
-      </button>
-      <button type="button" class="btn btn-ghost btn-sm" onclick="deleteHabit('${h.id}')" title="حذف">×</button>
-    </div>`;
+    return `<div class="row" style="flex-wrap:nowrap;"><button type="button" class="habit-btn ${done ? 'done' : ''}" onclick="toggleHabit('${h.id}')"><span>${done ? '✓ ' : '○ '}${escapeHtml(h.name)}</span><span class="small muted">${h.streak || 0} يوم</span></button><button type="button" class="btn btn-ghost btn-sm" onclick="deleteHabit('${h.id}')" title="حذف">×</button></div>`;
   }).join('');
 }
 
@@ -386,12 +576,10 @@ function addWatchItem(e) {
   const name = document.getElementById('shopName').value.trim();
   const current = parseFloat(document.getElementById('shopCurrent').value);
   const target = parseFloat(document.getElementById('shopTarget').value);
-  const store = document.getElementById('shopStore').value;
   if (!name || !(current > 0) || !(target > 0)) return;
-  state.shopping.unshift({ id: uid(), name, current, target, store });
+  state.shopping.unshift({ id: uid(), name, current, target, store: document.getElementById('shopStore').value });
   ['shopName', 'shopCurrent', 'shopTarget'].forEach((id) => { document.getElementById(id).value = ''; });
-  logAudit(`أضاف منتج لمتابعة السعر: ${name}`);
-  renderShopping(); renderBriefing(); showToast('تمت إضافة المنتج للمراقبة!');
+  logAudit(`مراقبة سعر منتج: ${name}`); renderShopping(); renderBriefing(); showToast('تمت إضافة المنتج!');
 }
 function updateWatchPrice(id) {
   const it = state.shopping.find((x) => x.id === id); if (!it) return;
@@ -400,86 +588,121 @@ function updateWatchPrice(id) {
   const n = parseFloat(val);
   if (n > 0) { it.current = n; saveState(); renderShopping(); renderBriefing(); }
 }
-function deleteWatchItem(id) {
-  state.shopping = state.shopping.filter((x) => x.id !== id);
-  saveState(); renderShopping(); renderBriefing();
-}
+function deleteWatchItem(id) { state.shopping = state.shopping.filter((x) => x.id !== id); saveState(); renderShopping(); renderBriefing(); }
 function renderShopping() {
   const el = document.getElementById('shoppingList');
   if (!state.shopping.length) { el.innerHTML = `<div class="empty">أضف أي منتج ناوي تشتريه عشان تراقب سعره وتقارن بين Amazon.eg وNoon.</div>`; return; }
   el.innerHTML = state.shopping.map((s) => {
-    const deal = Number(s.current) <= Number(s.target);
-    const q = encodeURIComponent(s.name);
+    const deal = Number(s.current) <= Number(s.target); const q = encodeURIComponent(s.name);
+    return `<div class="item-card"><div style="min-width:180px; flex:1"><div class="row"><span class="item-title">${escapeHtml(s.name)}</span><span class="pill">${escapeHtml(s.store)}</span>${deal ? '<span class="pill" style="background:var(--success-soft); color:var(--success); border-color:var(--success)">فرصة شراء!</span>' : ''}</div><div class="small muted" style="margin-top:4px">الحالي: <strong>${Number(s.current).toLocaleString('ar-EG')} ج.م</strong> • المستهدف: <strong>${Number(s.target).toLocaleString('ar-EG')} ج.م</strong></div></div><div class="row"><a class="btn btn-sm" href="https://www.amazon.eg/s?k=${q}" target="_blank" rel="noopener noreferrer">Amazon</a><a class="btn btn-sm" href="https://www.noon.com/egypt-ar/search/?q=${q}" target="_blank" rel="noopener noreferrer">Noon</a><button type="button" class="btn btn-sm" onclick="updateWatchPrice('${s.id}')">تحديث</button><button type="button" class="btn btn-danger btn-sm" onclick="deleteWatchItem('${s.id}')">حذف</button></div></div>`;
+  }).join('');
+}
+
+// ====== ACCOUNT HEALTH MONITOR (NO PASSWORDS!) ======
+function addMonitoredAccount(e) {
+  e.preventDefault();
+  const name = document.getElementById('accName').value.trim(); if (!name) return;
+  const handle = document.getElementById('accHandle').value.trim();
+  const twoFa = document.getElementById('acc2fa').value === 'on';
+  state.monitoredAccounts.unshift({ id: uid(), name, handle, twoFa, lastCheck: todayKey(), lastPassChange: todayKey() });
+  document.getElementById('accName').value = ''; document.getElementById('accHandle').value = '';
+  logAudit(`أضاف حساب للمراقبة: ${name}`); renderAccountsMonitor(); renderBriefing(); showToast('تمت إضافة الحساب للمراقبة!');
+}
+function toggleAcc2fa(id) {
+  const a = state.monitoredAccounts.find((x) => x.id === id); if (!a) return;
+  a.twoFa = !a.twoFa; saveState(); renderAccountsMonitor(); renderBriefing();
+}
+function markAccChecked(id) {
+  const a = state.monitoredAccounts.find((x) => x.id === id); if (!a) return;
+  a.lastCheck = todayKey(); logAudit(`راجع أجهزة الحساب: ${a.name}`); renderAccountsMonitor(); renderBriefing(); showToast('اتسجلت المراجعة بتاريخ النهارده!');
+}
+function markAccPassChanged(id) {
+  const a = state.monitoredAccounts.find((x) => x.id === id); if (!a) return;
+  a.lastPassChange = todayKey(); logAudit(`جدّد باسورد الحساب: ${a.name}`); renderAccountsMonitor(); showToast('عاش! اتحدث تاريخ تغيير الباسورد.');
+}
+function deleteMonitoredAccount(id) {
+  state.monitoredAccounts = state.monitoredAccounts.filter((x) => x.id !== id);
+  saveState(); renderAccountsMonitor(); renderBriefing();
+}
+function renderAccountsMonitor() {
+  const el = document.getElementById('accountsMonitorList');
+  const badge = document.getElementById('accountsHealthBadge');
+  const list = state.monitoredAccounts || [];
+  if (!list.length) {
+    el.innerHTML = `<div class="empty">أضف حساباتك لمتابعة الأمان (بدون باسوردات).</div>`;
+    badge.textContent = 'صحة الحسابات: —';
+    return;
+  }
+  let healthy = 0;
+  el.innerHTML = list.map((a) => {
+    const chkDays = daysSince(a.lastCheck);
+    const pwDays = daysSince(a.lastPassChange);
+    const issues = [];
+    if (!a.twoFa) issues.push('2FA غير مفعّل');
+    if (chkDays > 30) issues.push(chkDays === Infinity ? 'لم يُراجع الأجهزة بعد' : `مضى ${chkDays} يوم على المراجعة`);
+    if (pwDays > 90 && pwDays !== Infinity) issues.push(`مر ${pwDays} يوم على الباسورد`);
+    if (!issues.length) healthy++;
+    const color = !issues.length ? 'var(--success)' : (!a.twoFa ? 'var(--error)' : 'var(--warning)');
     return `<div class="item-card">
-      <div style="min-width:180px; flex:1">
-        <div class="row"><span class="item-title">${escapeHtml(s.name)}</span><span class="pill">${escapeHtml(s.store)}</span>${deal ? '<span class="pill" style="background:var(--success-soft); color:var(--success); border-color:var(--success)">فرصة شراء!</span>' : ''}</div>
-        <div class="small muted" style="margin-top:4px">الحالي: <strong>${Number(s.current).toLocaleString('ar-EG')} ج.م</strong> • المستهدف: <strong>${Number(s.target).toLocaleString('ar-EG')} ج.م</strong></div>
+      <div style="min-width:190px; flex:1">
+        <div class="row">
+          <span class="item-title">${escapeHtml(a.name)}</span>
+          ${a.handle ? `<span class="small muted">${escapeHtml(a.handle)}</span>` : ''}
+          <span class="pill" style="color:${color}; border-color:${color}">${!issues.length ? 'مؤمّن تماماً' : issues.join(' • ')}</span>
+        </div>
+        <div class="small muted" style="margin-top:4px">آخر مراجعة أجهزة: ${a.lastCheck || '—'} • آخر تغيير باسورد: ${a.lastPassChange || '—'}</div>
       </div>
       <div class="row">
-        <a class="btn btn-sm" href="https://www.amazon.eg/s?k=${q}" target="_blank" rel="noopener noreferrer">Amazon</a>
-        <a class="btn btn-sm" href="https://www.noon.com/egypt-ar/search/?q=${q}" target="_blank" rel="noopener noreferrer">Noon</a>
-        <button type="button" class="btn btn-sm" onclick="updateWatchPrice('${s.id}')">تحديث السعر</button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="deleteWatchItem('${s.id}')">حذف</button>
+        <button type="button" class="btn btn-sm ${a.twoFa ? 'btn-success' : 'btn-warning'}" onclick="toggleAcc2fa('${a.id}')">2FA: ${a.twoFa ? 'مفعّل' : 'مقفول'}</button>
+        <button type="button" class="btn btn-sm" onclick="markAccChecked('${a.id}')">راجعت الأجهزة</button>
+        <button type="button" class="btn btn-sm" onclick="markAccPassChanged('${a.id}')">غيرت الباسورد</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteMonitoredAccount('${a.id}')">حذف</button>
       </div>
     </div>`;
   }).join('');
+  const pct = Math.round((healthy / list.length) * 100);
+  badge.textContent = `صحة الحسابات: ${pct}%`;
 }
 
 // ====== SKILLS & TEMPLATES ======
 function renderSkills() {
   document.getElementById('skillsGrid').innerHTML = state.skills.map((sk) => `
     <div class="card-subtle stack-sm">
-      <div class="row-between">
-        <span class="bold small">${escapeHtml(sk.name)}</span>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="deleteSkill('${sk.id}')">حذف</button>
-      </div>
+      <div class="row-between"><span class="bold small">${escapeHtml(sk.name)}</span><button type="button" class="btn btn-ghost btn-sm" onclick="deleteSkill('${sk.id}')">حذف</button></div>
       <div class="small muted">${escapeHtml(sk.prompt)}</div>
       <button type="button" class="btn btn-primary btn-sm" onclick="runSkill('${sk.id}')">شغّل في الشات</button>
-    </div>
-  `).join('');
-
+    </div>`).join('');
   document.getElementById('templatesList').innerHTML = QUICK_TEMPLATES.map((t, i) => `
-    <div class="card-subtle stack-sm">
-      <div class="bold small">${escapeHtml(t.title)}</div>
-      <div class="small muted">${escapeHtml(t.text)}</div>
-      <button type="button" class="btn btn-sm" onclick="copyTemplate(${i})">نسخ الرد</button>
-    </div>
-  `).join('');
+    <div class="card-subtle stack-sm"><div class="bold small">${escapeHtml(t.title)}</div><div class="small muted">${escapeHtml(t.text)}</div><button type="button" class="btn btn-sm" onclick="copyTemplate(${i})">نسخ الرد</button></div>`).join('');
 }
 function runSkill(id) {
   const sk = state.skills.find((x) => x.id === id); if (!sk) return;
-  switchTab('chat');
-  const inp = document.getElementById('chatInput');
-  inp.value = sk.prompt + ' ';
-  inp.focus();
-  showToast(`تم تجهيز مهارة «${sk.name}» — أكمل التفاصيل واضغط إرسال!`);
+  switchTab('chat'); const inp = document.getElementById('chatInput'); inp.value = sk.prompt + ' '; inp.focus();
+  showToast(`تم تجهيز مهارة «${sk.name}»!`);
 }
 function addSkillFromForm(e) {
-  e.preventDefault();
-  const name = document.getElementById('skillName').value.trim();
-  const prompt = document.getElementById('skillPrompt').value.trim();
-  if (!name || !prompt) return;
-  state.skills.unshift({ id: uid(), name, prompt });
-  document.getElementById('skillName').value = '';
-  document.getElementById('skillPrompt').value = '';
-  logAudit(`أضاف مهارة جديدة: ${name}`);
-  renderSkills(); showToast('اتحفظت المهارة!');
+  e.preventDefault(); const name = document.getElementById('skillName').value.trim(); const prompt = document.getElementById('skillPrompt').value.trim(); if (!name || !prompt) return;
+  state.skills.unshift({ id: uid(), name, prompt }); document.getElementById('skillName').value = ''; document.getElementById('skillPrompt').value = '';
+  logAudit(`أضاف مهارة: ${name}`); renderSkills(); showToast('اتحفظت المهارة!');
 }
 function deleteSkill(id) { state.skills = state.skills.filter((x) => x.id !== id); saveState(); renderSkills(); }
-function copyTemplate(idx) { const t = QUICK_TEMPLATES[idx]; if (t) copyText(t.text, 'القالب'); }
+function copyTemplate(idx) { if (QUICK_TEMPLATES[idx]) copyText(QUICK_TEMPLATES[idx].text, 'القالب'); }
 
-// ====== MULTI-AGENT BAR & STATS ======
-function selectAgent(id) {
-  state.activeAgent = id;
-  saveState();
-  renderAgents();
-  const ag = AGENTS.find((a) => a.id === id);
-  showToast(`تم التبديل إلى: ${ag ? ag.name : id}`);
-}
+// ====== MULTI-AGENT, HANDS-FREE & STATS ======
+function selectAgent(id) { state.activeAgent = id; saveState(); renderAgents(); showToast(`تم التبديل إلى: ${(AGENTS.find((a) => a.id === id) || AGENTS[0]).name}`); }
 function renderAgents() {
-  document.getElementById('agentStrip').innerHTML = AGENTS.map((a) =>
-    `<button type="button" class="agent-pill ${state.activeAgent === a.id ? 'active' : ''}" onclick="selectAgent('${a.id}')">${escapeHtml(a.name)}</button>`
-  ).join('');
+  document.getElementById('agentStrip').innerHTML = AGENTS.map((a) => `<button type="button" class="agent-pill ${state.activeAgent === a.id ? 'active' : ''}" onclick="selectAgent('${a.id}')">${escapeHtml(a.name)}</button>`).join('');
+}
+function toggleHandsFree() {
+  state.handsFree = !state.handsFree;
+  saveState();
+  renderHandsFreeBtn();
+  showToast(state.handsFree ? 'تم تفعيل الرد الصوتي التلقائي!' : 'تم إيقاف الرد الصوتي التلقائي.');
+}
+function renderHandsFreeBtn() {
+  const b = document.getElementById('btnHandsFree'); if (!b) return;
+  b.classList.toggle('on', !!state.handsFree);
+  b.textContent = `رد صوتي تلقائي: ${state.handsFree ? 'شغّال' : 'مقفول'}`;
 }
 
 function updateStats() {
@@ -506,10 +729,14 @@ function updateStats() {
 
   const badge = document.getElementById('aiModeBadge');
   const m = state.settings.aiMode;
-  if ((m === 'gemini' || m === 'auto') && state.settings.geminiKey) badge.innerHTML = `<span class="dot dot-pulse"></span> موجّه ذكي • Gemini`;
+  if (m === 'claude' && state.settings.claudeKey) badge.innerHTML = `<span class="dot dot-pulse"></span> Claude API`;
+  else if (m === 'gemini' && state.settings.geminiKey) badge.innerHTML = `<span class="dot dot-pulse"></span> Gemini Flash • سريع`;
+  else if (m === 'auto' && state.settings.geminiKey) badge.innerHTML = `<span class="dot dot-pulse"></span> موجّه ذكي • Gemini`;
+  else if (m === 'auto' && state.settings.claudeKey) badge.innerHTML = `<span class="dot dot-pulse"></span> موجّه ذكي • Claude`;
   else if (m === 'ollama') badge.innerHTML = `<span class="dot dot-pulse"></span> Ollama محلي`;
   else badge.innerHTML = `<span class="dot dot-pulse"></span> وضع محلي مجاني`;
 
+  renderHandsFreeBtn();
   renderBriefing();
 }
 
@@ -517,8 +744,7 @@ function updateStats() {
 function setUndo(label, restoreFn) {
   undoStack = { label, restoreFn };
   const btn = document.getElementById('btnUndo');
-  btn.textContent = `تراجع: ${label}`;
-  btn.classList.remove('hidden');
+  btn.textContent = `تراجع: ${label}`; btn.classList.remove('hidden');
   clearTimeout(window._undoTimer);
   window._undoTimer = setTimeout(() => { undoStack = null; btn.classList.add('hidden'); }, 15000);
 }
@@ -529,52 +755,113 @@ function performUndo() {
   item.restoreFn(); logAudit(`تراجع عن: ${item.label}`); showToast('تم استرجاع العنصر!');
 }
 
-// Chat
+// ====== CAMERA / RECEIPT IMAGE UPLOAD (AUTO-RESIZE) ======
+function handleImageSelected(e) {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1280;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const scale = maxDim / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      pendingImage = { mimeType: 'image/jpeg', base64: dataUrl.split(',')[1], dataUrl, name: file.name || 'صورة' };
+      document.getElementById('imgPreviewThumb').src = dataUrl;
+      document.getElementById('imgPreviewName').textContent = pendingImage.name;
+      document.getElementById('imgPreviewBar').classList.remove('hidden');
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+function clearChatImage() {
+  pendingImage = null;
+  document.getElementById('imgPreviewBar').classList.add('hidden');
+}
+
+// ====== CHAT + FAST STREAMING (GEMINI SSE / CLAUDE / OLLAMA) ======
 function renderChat() {
   const el = document.getElementById('chatMessages');
   el.innerHTML = state.chat.map((m) => `
     <div class="msg-row ${m.role === 'user' ? 'user' : 'assistant'}">
-      <div class="msg-bubble"><div>${escapeHtml(m.text)}</div><div class="msg-time">${escapeHtml(m.time || '')}</div></div>
-    </div>
-  `).join('');
+      <div class="msg-bubble">
+        ${m.hasImage ? '<div class="small" style="opacity:0.8; margin-bottom:4px">[صورة مرفقة]</div>' : ''}
+        <div class="msg-text">${escapeHtml(m.text)}</div>
+        <div class="msg-time">${escapeHtml(m.time || '')}</div>
+      </div>
+    </div>`).join('');
   el.scrollTop = el.scrollHeight;
 }
-function sendQuickPrompt(text) {
-  document.getElementById('chatInput').value = text;
-  handleChatSubmit({ preventDefault: () => {} });
-}
-function clearChat() {
-  state.chat = [{ role: 'assistant', text: 'مسحت المحادثة القديمة. جاهز لأي أمر جديد!', time: formatTime() }];
-  saveState(); renderChat(); logAudit('مسح المحادثة.');
-}
+function sendQuickPrompt(text) { document.getElementById('chatInput').value = text; handleChatSubmit({ preventDefault: () => {} }); }
+function clearChat() { state.chat = [{ role: 'assistant', text: 'مسحت المحادثة القديمة. جاهز لأي أمر جديد!', time: formatTime() }]; saveState(); renderChat(); }
+
 async function handleChatSubmit(e) {
   e.preventDefault();
   const inp = document.getElementById('chatInput');
-  const text = inp.value.trim(); if (!text) return;
+  const img = pendingImage;
+  let text = inp.value.trim();
+  if (!text && !img) return;
+  if (!text && img) text = 'اقرأ الصورة دي بالتفصيل بالمصري. لو فاتورة أو سعر اكتب الإجمالي بالجنيه المصري بوضوح.';
   inp.value = '';
-  state.chat.push({ role: 'user', text, time: formatTime() });
-  saveState(); renderChat();
+  clearChatImage();
+
+  state.chat.push({ role: 'user', text, time: formatTime(), hasImage: !!img });
+  const assistantMsg = { role: 'assistant', text: '...', time: formatTime() };
+  state.chat.push(assistantMsg);
+  renderChat();
 
   const btn = document.getElementById('btnSendChat');
   btn.disabled = true; btn.textContent = '...';
+  const liveEl = document.querySelector('#chatMessages .msg-row.assistant:last-child .msg-text');
+  const chatLog = document.getElementById('chatMessages');
+  const updateLive = (chunk) => {
+    assistantMsg.text = chunk;
+    if (liveEl) { liveEl.textContent = chunk; chatLog.scrollTop = chatLog.scrollHeight; }
+  };
+
   try {
-    let reply = tryLocalIntent(text);
-    if (!reply) {
+    let reply = !img ? tryLocalIntent(text) : null;
+    if (reply) {
+      updateLive(reply);
+    } else {
       const m = state.settings.aiMode || 'auto';
-      if ((m === 'gemini' || m === 'auto') && state.settings.geminiKey) {
-        reply = await callGemini(text);
+      if (m === 'claude' && state.settings.claudeKey) {
+        reply = await callClaude(text, img, updateLive);
+      } else if (m === 'gemini' && state.settings.geminiKey) {
+        reply = await streamGemini(text, img, updateLive);
+      } else if (m === 'auto' && img && state.settings.geminiKey) {
+        reply = await streamGemini(text, img, updateLive);
+      } else if (m === 'auto' && img && state.settings.claudeKey) {
+        reply = await callClaude(text, img, updateLive);
+      } else if (m === 'auto' && state.settings.geminiKey) {
+        reply = await streamGemini(text, null, updateLive);
+      } else if (m === 'auto' && state.settings.claudeKey) {
+        reply = await callClaude(text, null, updateLive);
       } else if (m === 'ollama') {
-        reply = await callOllama(text);
-      } else if (m === 'auto') {
-        try { reply = await callOllama(text); } catch { reply = localFallback(text); }
+        reply = await callOllama(text, updateLive);
+      } else if (img) {
+        reply = 'لتحليل صور الفواتير أو المنتجات، ضيف مفتاح Gemini المجاني أو مفتاح Claude من تبويب «الإعدادات».';
+        updateLive(reply);
       } else {
         reply = localFallback(text);
+        updateLive(reply);
       }
     }
-    state.chat.push({ role: 'assistant', text: reply, time: formatTime() });
+    assistantMsg.text = reply;
     saveState(); renderChat(); updateStats();
+    if (state.handsFree) speakText(reply);
   } catch (err) {
-    state.chat.push({ role: 'assistant', text: `تعذّر الاتصال (${err.message}). جرب تراجع الإعدادات أو تشتغل في الوضع المحلي.`, time: formatTime() });
+    assistantMsg.text = `تعذّر الاتصال (${err.message}). تأكد من المفتاح أو الإنترنت أو جرّب الوضع المحلي.`;
     saveState(); renderChat();
   } finally {
     btn.disabled = false; btn.textContent = 'إرسال';
@@ -583,41 +870,33 @@ async function handleChatSubmit(e) {
 
 function localFallback(text) {
   const ag = AGENTS.find((a) => a.id === state.activeAgent) || AGENTS[0];
-  return `[${ag.name} — الوضع المحلي]\nفهمت طلبك: «${text}»\n\nأقدر أنفّذ لك فوراً: مهام، مصاريف واشتراكات، حفظ روابط فيديوهات لدرايف، مواقيت الصلاة، ذاكرة دائمة، وفحص رسائل النصب.\nولردود ذكاء اصطناعي كاملة في أي موضوع مجاناً، اربط مفتاح Gemini API أو Ollama من «الإعدادات».`;
+  return `[${ag.name} — الوضع المحلي]\nفهمت طلبك: «${text}»\n\nلردود فائقة السرعة ومصوّر الفواتير، اربط مفتاح Gemini Flash المجاني أو Claude API من «الإعدادات»!`;
 }
 
 function tryLocalIntent(raw) {
   const text = raw.trim();
   const lower = text.toLowerCase();
 
-  // Prayer shortcut
   if (/مواقيت الصلاة|الصلاة|الفجر|الظهر|العصر|المغرب|العشاء/.test(lower)) {
     const { list, next, diffText } = getNextPrayerInfo();
     const city = (CITIES[state.city] || CITIES.cairo).name;
     return `مواقيت الصلاة في ${city} النهارده:\n` + list.map((p) => `• ${p.name}: ${fmtHour(p.time)}`).join('\n') + `\n\nالقادمة: ${next.name} بعد ${diffText}.`;
   }
-
-  // Video URL saving
   const urlMatch = text.match(/(https?:\/\/[^\s]+)/i);
   if (urlMatch && /فيديو|مقطع|ريل|تيك|يوتيوب|انستا|فيس|درايف|احفظ|نزل|نزّل/i.test(text)) {
     const videoUrl = urlMatch[1];
     const title = text.replace(videoUrl, '').replace(/(?:احفظ|نزّل|نزل|الفيديو|فيديو|ده|دي|على|ع|درايف|في|الرابط)\s*/gi, '').replace(/[:\-]/g, '').trim() || (detectPlatform(videoUrl) + ' — فيديو محفوظ');
     state.videos.unshift({ id: uid(), url: videoUrl, title, category: guessVideoCategory(videoUrl), status: 'pending', createdAt: nowIso() });
     logAudit(`حفظ فيديو لدرايف: ${title}`); renderVideos();
-    return `حفظت الفيديو في «فيديوهاتي ودرايف»:\n• ${title}\n• ${videoUrl}\n\nادخل هناك لتصدير awn-videos.txt أو نسخ أمر yt-dlp.`;
+    return `حفظت الفيديو في «فيديوهاتي ودرايف»:\n• ${title}\n• ${videoUrl}`;
   }
-
-  // Task
   const taskMatch = text.match(/(?:ضيف مهمة|اضف مهمة|فكرني|ذّكرني|ذكرني|عندي مصلحة|لازم)\s*[:\-]?\s*(.+)/i);
   if (taskMatch && taskMatch[1].length > 2) {
-    const title = taskMatch[1].trim();
-    const cat = guessCategory(title);
+    const title = taskMatch[1].trim(); const cat = guessCategory(title);
     state.tasks.unshift({ id: uid(), title, category: cat, priority: /عاجل|ضروري|بسرعة/.test(title) ? 'urgent' : 'normal', status: 'open', createdAt: nowIso() });
     logAudit(`أضاف مهمة: ${title}`); renderTasks();
-    return `أضفت المهمة في «مهامي ومصالحي»:\n• ${title} [${cat}]`;
+    return `أضفت المهمة:\n• ${title} [${cat}]`;
   }
-
-  // Expense
   const expMatch = text.match(/(?:صرفت|دفعت|اشتريت|سجل مصروف|سجل اشتراك)\s*([^\d]*?)(\d+(?:\.\d+)?)\s*(?:جنيه|ج\.م|ج|egp)?\s*(.*)/i);
   if (expMatch) {
     const amount = parseFloat(expMatch[2]);
@@ -627,81 +906,144 @@ function tryLocalIntent(raw) {
       state.expenses.unshift({ id: uid(), title, amount, type: isSub ? 'subscription' : 'expense', createdAt: nowIso() });
       logAudit(`سجّل: ${title} (${amount} ج.م)`); renderExpenses();
       const total = state.expenses.reduce((s, x) => s + Number(x.amount), 0);
-      return `سجلتلك: ${title} — ${amount} ج.م.\nإجمالي مصاريفك: ${total.toLocaleString('ar-EG')} ج.م.`;
+      return `سجلتلك: ${title} — ${amount} ج.م.\nالإجمالي: ${total.toLocaleString('ar-EG')} ج.م.`;
     }
   }
-
-  // Memory
   const memMatch = text.match(/(?:احفظ|افتكر|تذكر|علم نفسك)\s+(?:في ذاكرتي|إني|اني|إن|ان)?\s*[:\-]?\s*(.+)/i);
   if (memMatch && memMatch[1].length > 3 && !/باسورد|كلمة سر/.test(text)) {
-    const memText = memMatch[1].trim();
-    state.memories.unshift({ id: uid(), text: memText, createdAt: nowIso() });
+    const memText = memMatch[1].trim(); state.memories.unshift({ id: uid(), text: memText, createdAt: nowIso() });
     logAudit(`حفظ في الذاكرة: ${memText}`); renderMemories();
-    return `حفظت المعلومة في ذاكرتي:\n«${memText}»`;
+    return `حفظت المعلومة:\n«${memText}»`;
   }
-
   if (/باسورد|كلمة سر|ادخل الفيس|ادخل فيسبوك|ادخل انستا|هكر|اخترق/.test(lower)) {
-    return 'لحماية حسابك من الحظر أو السرقة، لا تشارك باسورد فيسبوك/إنستجرام/واتساب مع أي بوت. استخدم «الخزنة المشفّرة» أو Bitwarden، وافتح «الحسابات والأمان» للتنظيف الرسمي الآمن.';
+    return 'لحماية حسابك من الحظر أو السرقة، لا تشارك باسورد فيسبوك/إنستجرام/واتساب مع أي بوت. استخدم «لوحة مراقبة حساباتي» و«الخزنة المشفّرة».';
   }
   if (/انضف فيس|أنضف فيس|تنظيف فيس|انستا|حماية حساب/.test(lower)) {
     state.approvals.unshift({ id: uid(), title: 'فتح خطة تنظيف وحماية فيسبوك وإنستجرام', detail: 'مراجعة الأجهزة وتفعيل 2FA بأمان تام.', action: 'open_apps' });
     saveState(); renderApprovals();
-    return 'عملتلك طلب موافقة في «مهامي ومصالحي» لفتح خطة التنظيف والحماية الرسمية.';
+    return 'عملتلك طلب موافقة في «مهامي ومصالحي» لفتح خطة التنظيف والحماية.';
   }
   if (/عليا النهارده|مهامي|لخص يومي/.test(lower)) {
     const open = state.tasks.filter((t) => t.status !== 'done');
-    if (!open.length) return 'معندكش مهام مفتوحة دلوقتي!';
-    return `عندك ${open.length} مهمة مفتوحة:\n` + open.slice(0, 6).map((t, i) => `${i + 1}. ${t.title} [${t.category}]`).join('\n');
+    return open.length ? `عندك ${open.length} مهام مفتوحة:\n` + open.slice(0, 6).map((t, i) => `${i + 1}. ${t.title} [${t.category}]`).join('\n') : 'معندكش مهام مفتوحة دلوقتي!';
   }
   if (/مصاريفي|ميزانيتي|اشتراكاتي|فلوسي/.test(lower)) {
     const total = state.expenses.reduce((s, x) => s + Number(x.amount), 0);
     const subs = state.expenses.filter((x) => x.type === 'subscription');
-    const subsTotal = subs.reduce((s, x) => s + Number(x.amount), 0);
-    const capTxt = state.budgetCap > 0 ? `\nسقفك الشهري: ${Number(state.budgetCap).toLocaleString('ar-EG')} ج.م` : '';
-    return `إجمالي مصاريفك: ${total.toLocaleString('ar-EG')} ج.م\nالاشتراكات المتكررة (${subs.length}): ${subsTotal.toLocaleString('ar-EG')} ج.م${capTxt}`;
+    return `إجمالي مصاريفك: ${total.toLocaleString('ar-EG')} ج.م\nالاشتراكات المتكررة (${subs.length}): ${subs.reduce((s, x) => s + Number(x.amount), 0).toLocaleString('ar-EG')} ج.م`;
   }
-  if (/رسالة نص|رساله نص|نصب|مشبوه|احتيال/.test(lower)) {
-    switchTab('apps'); return 'فتحتلك «الحسابات والأمان» — الصق الرسالة في درع الفحص هناك!';
-  }
+  if (/رسالة نص|رساله نص|نصب|مشبوه|احتيال/.test(lower)) { switchTab('apps'); return 'فتحتلك «الحسابات والأمان» — الصق الرسالة في درع الفحص!'; }
   return null;
 }
 
 function buildSystemPrompt() {
   const ag = AGENTS.find((a) => a.id === state.activeAgent) || AGENTS[0];
-  const mems = state.memories.map((m) => '- ' + m.text).join('\n');
-  const openTasks = state.tasks.filter((t) => t.status !== 'done').map((t) => '- ' + t.title).join('\n');
-  return `أنت "${ag.name}" داخل تطبيق "عَوْن"، ${ag.role}\nتحدث باللهجة المصرية الودودة والعملية. لا تطلب باسوردات فيسبوك أو إنستجرام أو واتساب أبداً.\nذاكرة المستخدم:\n${mems || 'لا توجد'}\nالمهام المفتوحة:\n${openTasks || 'لا توجد'}`;
+  const mems = state.memories.slice(0, 6).map((m) => '- ' + m.text).join('\n');
+  const openTasks = state.tasks.filter((t) => t.status !== 'done').slice(0, 5).map((t) => '- ' + t.title).join('\n');
+  return `أنت "${ag.name}" داخل تطبيق "عَوْن"، ${ag.role} أجب باختصار وسرعة باللهجة المصرية العملية. لا تطلب باسوردات فيسبوك أو واتساب أو إنستجرام أبداً.\nذاكرة: ${mems || '—'}\nمهام: ${openTasks || '—'}`;
 }
 
-async function callGemini(userText) {
+async function streamGemini(userText, img, onChunk) {
   const key = state.settings.geminiKey.trim();
   const model = (state.settings.geminiModel || 'gemini-2.5-flash').trim();
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-  const history = state.chat.slice(-8).map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] }));
-  const res = await fetch(url, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: buildSystemPrompt() }] }, contents: [...history, { role: 'user', parts: [{ text: userText }] }] })
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`;
+  const history = state.chat.slice(-8, -2).filter((m) => m.text && m.text !== '...').map((m) => ({
+    role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }]
+  }));
+  const userParts = [{ text: userText }];
+  if (img) userParts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
+
+  const body = {
+    systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+    contents: [...history, { role: 'user', parts: userParts }]
+  };
+  if (/2\.5-flash/.test(model)) body.generationConfig = { thinkingConfig: { thinkingBudget: 0 } };
+
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+  if (!res.body) throw new Error('Streaming غير مدعوم');
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = ''; let full = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const lines = buf.split('\n');
+    buf = lines.pop() || '';
+    for (const line of lines) {
+      if (!line.startsWith('data:')) continue;
+      const jsonStr = line.slice(5).trim();
+      if (!jsonStr || jsonStr === '[DONE]') continue;
+      try {
+        const obj = JSON.parse(jsonStr);
+        const piece = obj?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (piece) { full += piece; onChunk(full); }
+      } catch {}
+    }
+  }
+  if (!full) throw new Error('رد فارغ من Gemini');
+  logAudit(`رد سريع من Gemini (${model}).`);
+  return full;
+}
+
+async function callClaude(userText, img, onChunk) {
+  const key = state.settings.claudeKey.trim();
+  const model = (state.settings.claudeModel || 'claude-haiku-4-5-20251001').trim();
+  const history = state.chat.slice(-8, -2).filter((m) => m.text && m.text !== '...').map((m) => ({
+    role: m.role === 'user' ? 'user' : 'assistant', content: m.text
+  }));
+  const userContent = img
+    ? [{ type: 'image', source: { type: 'base64', media_type: img.mimeType, data: img.base64 } }, { type: 'text', text: userText }]
+    : userText;
+
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({ model, max_tokens: 1024, system: buildSystemPrompt(), messages: [...history, { role: 'user', content: userContent }] })
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`Claude HTTP ${res.status}`);
   const data = await res.json();
-  const out = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!out) throw new Error('رد فارغ');
-  logAudit(`رد من Gemini (${model}).`);
+  const out = data?.content?.map((c) => c.text || '').join('') || '';
+  if (!out) throw new Error('رد فارغ من Claude');
+  onChunk(out);
+  logAudit(`رد من Claude (${model}).`);
   return out;
 }
 
-async function callOllama(userText) {
+async function callOllama(userText, onChunk) {
   const base = (state.settings.ollamaUrl || 'http://localhost:11434').replace(/\/$/, '');
   const model = (state.settings.ollamaModel || 'gemma3:4b').trim();
   const res = await fetch(`${base}/api/chat`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, messages: [{ role: 'system', content: buildSystemPrompt() }, ...state.chat.slice(-8).map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: userText }], stream: false })
+    body: JSON.stringify({ model, messages: [{ role: 'system', content: buildSystemPrompt() }, ...state.chat.slice(-6, -2).map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: userText }], stream: true })
   });
   if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
-  const data = await res.json();
-  if (!data?.message?.content) throw new Error('رد فارغ');
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = ''; let full = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    const lines = buf.split('\n'); buf = lines.pop() || '';
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      try {
+        const obj = JSON.parse(line);
+        if (obj?.message?.content) { full += obj.message.content; onChunk(full); }
+      } catch {}
+    }
+  }
+  if (!full) throw new Error('رد فارغ من Ollama');
   logAudit(`رد من Ollama (${model}).`);
-  return data.message.content;
+  return full;
 }
 
 function toggleVoiceInput() {
@@ -711,7 +1053,12 @@ function toggleVoiceInput() {
   if (isListening && recognition) { recognition.stop(); return; }
   recognition = new SR(); recognition.lang = 'ar-EG';
   recognition.onstart = () => { isListening = true; status.textContent = 'بسمعك دلوقتي...'; status.classList.remove('hidden'); document.getElementById('btnVoice').textContent = 'إيقاف'; };
-  recognition.onresult = (e) => { const t = e.results[0][0].transcript; document.getElementById('chatInput').value = t; status.textContent = `سمعتك: «${t}»`; };
+  recognition.onresult = (e) => {
+    const t = e.results[0][0].transcript;
+    document.getElementById('chatInput').value = t;
+    status.textContent = `سمعتك: «${t}»`;
+    if (state.handsFree) handleChatSubmit({ preventDefault: () => {} });
+  };
   recognition.onerror = () => { status.textContent = 'مقدرتش أسمعك، جرب تاني.'; };
   recognition.onend = () => { isListening = false; document.getElementById('btnVoice').textContent = 'صوت'; };
   recognition.start();
@@ -727,21 +1074,14 @@ function guessCategory(t) {
   return 'شخصي';
 }
 function addTaskFromForm(e) {
-  e.preventDefault();
-  const title = document.getElementById('taskTitle').value.trim(); if (!title) return;
+  e.preventDefault(); const title = document.getElementById('taskTitle').value.trim(); if (!title) return;
   state.tasks.unshift({ id: uid(), title, category: document.getElementById('taskCategory').value, priority: document.getElementById('taskPriority').value, status: 'open', createdAt: nowIso() });
-  document.getElementById('taskTitle').value = '';
-  logAudit(`أضاف مهمة: ${title}`); renderTasks(); updateStats(); showToast('تمت إضافة المهمة!');
+  document.getElementById('taskTitle').value = ''; logAudit(`أضاف مهمة: ${title}`); renderTasks(); updateStats(); showToast('تمت إضافة المهمة!');
 }
-function toggleTask(id) {
-  const t = state.tasks.find((x) => x.id === id); if (!t) return;
-  t.status = t.status === 'done' ? 'open' : 'done';
-  saveState(); renderTasks(); updateStats();
-}
+function toggleTask(id) { const t = state.tasks.find((x) => x.id === id); if (!t) return; t.status = t.status === 'done' ? 'open' : 'done'; saveState(); renderTasks(); updateStats(); }
 function deleteTask(id) {
   const idx = state.tasks.findIndex((x) => x.id === id); if (idx === -1) return;
-  const r = state.tasks.splice(idx, 1)[0];
-  saveState(); renderTasks(); updateStats();
+  const r = state.tasks.splice(idx, 1)[0]; saveState(); renderTasks(); updateStats();
   setUndo(`مهمة "${r.title.slice(0, 15)}"`, () => { state.tasks.splice(idx, 0, r); saveState(); renderTasks(); updateStats(); });
 }
 function setTaskFilter(f) { taskFilter = f; renderTasks(); }
@@ -781,8 +1121,7 @@ function detectPlatform(u) {
 }
 function saveDriveFolder(e) { e.preventDefault(); state.driveFolderUrl = document.getElementById('driveFolderInput').value.trim(); saveState(); renderVideos(); showToast('تم حفظ رابط مجلد Google Drive!'); }
 function addVideoFromForm(e) {
-  e.preventDefault();
-  const url = document.getElementById('videoUrl').value.trim(); if (!url) return;
+  e.preventDefault(); const url = document.getElementById('videoUrl').value.trim(); if (!url) return;
   const title = document.getElementById('videoTitle').value.trim() || detectPlatform(url) + ' — فيديو محفوظ';
   state.videos.unshift({ id: uid(), url, title, category: document.getElementById('videoCategory').value, status: 'pending', createdAt: nowIso() });
   document.getElementById('videoUrl').value = ''; document.getElementById('videoTitle').value = '';
@@ -803,10 +1142,8 @@ function copyBatchYtdlpCommand() {
 function exportVideosTxt() {
   const pending = state.videos.filter((v) => v.status !== 'saved');
   if (!pending.length) { showToast('مفيش روابط بانتظار التحميل.'); return; }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([pending.map((v) => v.url).join('\n') + '\n'], { type: 'text/plain;charset=utf-8' }));
-  a.download = 'awn-videos.txt'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
-  logAudit(`صدّر awn-videos.txt (${pending.length} رابط).`); showToast('تم تحميل awn-videos.txt!');
+  downloadOrSaveFile('awn-videos.txt', pending.map((v) => v.url).join('\n') + '\n', 'text/plain;charset=utf-8');
+  logAudit(`صدّر awn-videos.txt (${pending.length} رابط).`); showToast('تم تجهيز ملف awn-videos.txt!');
 }
 function renderVideos() {
   document.getElementById('driveFolderInput').value = state.driveFolderUrl || '';
@@ -814,14 +1151,14 @@ function renderVideos() {
   document.querySelectorAll('[data-vfilter]').forEach((b) => b.classList.toggle('active', b.dataset.vfilter === videoFilter));
   const filtered = state.videos.filter((v) => videoFilter === 'all' || (videoFilter === 'pending' ? v.status !== 'saved' : v.status === 'saved'));
   const el = document.getElementById('videosList');
-  if (!filtered.length) { el.innerHTML = `<div class="empty">مفيش فيديوهات هنا — الصق أي رابط من فوق أو ابعته في الشات.</div>`; return; }
+  if (!filtered.length) { el.innerHTML = `<div class="empty">مفيش فيديوهات هنا — شارك أي فيديو من YouTube/TikTok مباشرة إلى عَوْن أو الصقه فوق!</div>`; return; }
   el.innerHTML = filtered.map((v) => {
     const saved = v.status === 'saved'; const isDirect = /\.mp4($|\?)|\.webm($|\?)/i.test(v.url);
     return `<div class="item-card"><label class="item-main" style="cursor:pointer"><input type="checkbox" ${saved ? 'checked' : ''} onchange="toggleVideoStatus('${v.id}')" /><div style="min-width:0; flex:1"><div class="item-title ${saved ? 'strike' : ''}">${escapeHtml(v.title)}</div><div class="small muted mono truncate" style="max-width:340px">${escapeHtml(v.url)}</div><div class="row small" style="margin-top:4px"><span class="pill">${escapeHtml(detectPlatform(v.url))}</span><span class="pill">${escapeHtml(v.category)}</span><span style="color:${saved ? 'var(--success)' : 'var(--warning)'}">${saved ? 'محفوظ في درايف' : 'بانتظار التحميل'}</span></div></div></label><div class="row"><a class="btn btn-sm" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer">فتح</a>${isDirect ? `<a class="btn btn-success btn-sm" href="${escapeHtml(v.url)}" download>تنزيل</a>` : ''}<button type="button" class="btn btn-sm" onclick="copyVideoCmdById('${v.id}')">yt-dlp</button><button type="button" class="btn btn-danger btn-sm" onclick="deleteVideo('${v.id}')">حذف</button></div></div>`;
   }).join('');
 }
 
-// Vault (AES-GCM 256)
+// Vault & Cross-Device AES-GCM 256 Crypto
 const bufToB64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b)));
 const b64ToBuf = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function deriveKey(pw, salt) {
@@ -839,6 +1176,69 @@ async function decryptVault(meta, key) {
   if (parsed.check !== 'AWN_OK') throw new Error('bad');
   return parsed.entries || [];
 }
+
+// Encrypted Cross-Device Sync Bundle (AWN1:...)
+async function buildEncryptedSyncString(password) {
+  const clone = JSON.parse(JSON.stringify(state));
+  clone.settings.geminiKey = '';
+  clone.settings.claudeKey = '';
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(password, salt);
+  const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({ sync: 'AWN1', data: clone })));
+  return `AWN1:${bufToB64(salt)}:${bufToB64(iv)}:${bufToB64(cipher)}`;
+}
+async function decodeEncryptedSyncString(code, password) {
+  const parts = code.trim().split(':');
+  if (parts.length !== 4 || parts[0] !== 'AWN1') throw new Error('صيغة كود المزامنة غير صحيحة.');
+  const key = await deriveKey(password, b64ToBuf(parts[1]));
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBuf(parts[2]) }, key, b64ToBuf(parts[3]));
+  const parsed = JSON.parse(new TextDecoder().decode(plain));
+  if (parsed.sync !== 'AWN1') throw new Error('ملف غير صالح.');
+  return parsed.data;
+}
+async function exportEncryptedSyncCode() {
+  const pw = document.getElementById('syncPasswordInput').value;
+  if (!pw || pw.length < 6) { showToast('اكتب كلمة سر مزامنة 6 حروف أو أكثر.'); return; }
+  if (!window.crypto?.subtle) { showToast('التشفير يتطلب https:// أو localhost.'); return; }
+  const code = await buildEncryptedSyncString(pw);
+  copyText(code, 'كود المزامنة المشفّر');
+  logAudit('تم توليد كود مزامنة مشفّر (AES-256).');
+}
+async function exportEncryptedSyncFile() {
+  const pw = document.getElementById('syncPasswordInput').value;
+  if (!pw || pw.length < 6) { showToast('اكتب كلمة سر مزامنة 6 حروف أو أكثر.'); return; }
+  if (!window.crypto?.subtle) { showToast('التشفير يتطلب https:// أو localhost.'); return; }
+  const code = await buildEncryptedSyncString(pw);
+  downloadOrSaveFile(`awn-sync-${todayKey()}.awn`, code, 'text/plain;charset=utf-8');
+  logAudit('تم تصدير ملف مزامنة مشفّر (.awn).');
+  showToast('تم تجهيز ملف المزامنة المشفّر!');
+}
+async function applySyncCode(code) {
+  const pw = document.getElementById('syncPasswordInput').value;
+  if (!pw || pw.length < 6) { showToast('اكتب كلمة سر المزامنة لفك التشفير.'); return; }
+  try {
+    const incoming = await decodeEncryptedSyncString(code, pw);
+    const oldG = state.settings.geminiKey, oldC = state.settings.claudeKey;
+    state = { ...defaultState(), ...incoming, settings: { ...defaultState().settings, ...(incoming.settings || {}) } };
+    if (!state.settings.geminiKey && oldG) state.settings.geminiKey = oldG;
+    if (!state.settings.claudeKey && oldC) state.settings.claudeKey = oldC;
+    vaultKey = null; vaultEntries = [];
+    saveState(); renderAll();
+    document.getElementById('syncImportText').value = '';
+    logAudit('تم استرجاع مزامنة مشفّرة من جهاز آخر!');
+    showToast('تمت المزامنة واسترجاع بياناتك بنجاح!');
+  } catch { showToast('كلمة سر المزامنة غير صحيحة أو الكود تالف.'); }
+}
+function importEncryptedSyncCode() { applySyncCode(document.getElementById('syncImportText').value); }
+function importEncryptedSyncFile(e) {
+  const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => applySyncCode(String(reader.result || ''));
+  reader.readAsText(file);
+}
+
+// Vault UI
 function renderVaultView() {
   const locked = document.getElementById('vaultLockedView'), unlocked = document.getElementById('vaultUnlockedView');
   if (vaultKey) { locked.classList.add('hidden'); unlocked.classList.remove('hidden'); renderVaultEntries(); return; }
@@ -858,8 +1258,7 @@ function renderVaultView() {
   }
 }
 async function handleVaultUnlock(e) {
-  e.preventDefault();
-  const pw = document.getElementById('vaultMasterInput').value;
+  e.preventDefault(); const pw = document.getElementById('vaultMasterInput').value;
   const errEl = document.getElementById('vaultError'); errEl.classList.add('hidden');
   if (!window.crypto?.subtle) { errEl.textContent = 'افتح التطبيق عبر https:// أو localhost لتفعيل التشفير.'; errEl.classList.remove('hidden'); return; }
   try {
@@ -881,10 +1280,8 @@ function lockVault() { vaultKey = null; vaultEntries = []; renderVaultView(); sh
 async function persistVault() { if (!vaultKey || !state.vaultMeta) return; state.vaultMeta = await encryptVault(vaultEntries, vaultKey, b64ToBuf(state.vaultMeta.salt)); saveState(); }
 async function addVaultEntry(e) {
   e.preventDefault(); if (!vaultKey) return;
-  const site = document.getElementById('vSite').value.trim();
-  vaultEntries.unshift({ id: uid(), site, user: document.getElementById('vUser').value.trim(), pass: document.getElementById('vPass').value, note: document.getElementById('vNote').value.trim() });
-  await persistVault();
-  ['vSite', 'vUser', 'vPass', 'vNote'].forEach((id) => { document.getElementById(id).value = ''; });
+  vaultEntries.unshift({ id: uid(), site: document.getElementById('vSite').value.trim(), user: document.getElementById('vUser').value.trim(), pass: document.getElementById('vPass').value, note: document.getElementById('vNote').value.trim() });
+  await persistVault(); ['vSite', 'vUser', 'vPass', 'vNote'].forEach((id) => { document.getElementById(id).value = ''; });
   updatePasswordStrength(''); renderVaultEntries(); showToast('اتحفظ مشفّر!');
 }
 async function deleteVaultEntry(id) { vaultEntries = vaultEntries.filter((x) => x.id !== id); await persistVault(); renderVaultEntries(); }
@@ -952,26 +1349,15 @@ function renderMemories() {
   const el = document.getElementById('memoryList');
   el.innerHTML = state.memories.length ? state.memories.map((m) => `<div class="item-card"><span class="item-title">${escapeHtml(m.text)}</span><button type="button" class="btn btn-danger btn-sm" onclick="deleteMemory('${m.id}')">حذف</button></div>`).join('') : `<div class="empty">الذاكرة فاضية حالياً.</div>`;
 }
-function saveBudgetCap() {
-  state.budgetCap = Math.max(0, parseFloat(document.getElementById('budgetCapInput').value) || 0);
-  saveState(); renderExpenses(); showToast('تم حفظ سقف الميزانية!');
-}
+function saveBudgetCap() { state.budgetCap = Math.max(0, parseFloat(document.getElementById('budgetCapInput').value) || 0); saveState(); renderExpenses(); showToast('تم حفظ سقف الميزانية!'); }
 function saveSavingsGoal() {
-  state.savingsGoal = {
-    name: document.getElementById('savingsNameInput').value.trim() || 'هدف توفير',
-    target: Math.max(0, parseFloat(document.getElementById('savingsTargetInput').value) || 0),
-    current: Math.max(0, parseFloat(document.getElementById('savingsCurrentInput').value) || 0)
-  };
+  state.savingsGoal = { name: document.getElementById('savingsNameInput').value.trim() || 'هدف توفير', target: Math.max(0, parseFloat(document.getElementById('savingsTargetInput').value) || 0), current: Math.max(0, parseFloat(document.getElementById('savingsCurrentInput').value) || 0) };
   saveState(); renderExpenses(); showToast('تم حفظ هدف التوفير!');
 }
 function addExpenseFromForm(e) {
-  e.preventDefault();
-  const title = document.getElementById('expTitle').value.trim();
-  const amount = parseFloat(document.getElementById('expAmount').value);
-  if (!title || !(amount > 0)) return;
+  e.preventDefault(); const title = document.getElementById('expTitle').value.trim(); const amount = parseFloat(document.getElementById('expAmount').value); if (!title || !(amount > 0)) return;
   state.expenses.unshift({ id: uid(), title, amount, type: document.getElementById('expType').value, createdAt: nowIso() });
-  document.getElementById('expTitle').value = ''; document.getElementById('expAmount').value = '';
-  renderExpenses(); updateStats(); showToast('تم التسجيل!');
+  document.getElementById('expTitle').value = ''; document.getElementById('expAmount').value = ''; renderExpenses(); updateStats(); showToast('تم التسجيل!');
 }
 function deleteExpense(id) {
   const idx = state.expenses.findIndex((x) => x.id === id); if (idx === -1) return;
@@ -986,19 +1372,16 @@ function renderExpenses() {
   document.getElementById('budgetSubsSum').textContent = subs.toLocaleString('ar-EG') + ' ج.م';
   document.getElementById('budgetTotal').textContent = total.toLocaleString('ar-EG') + ' ج.م';
 
-  // Cap
   const cap = Number(state.budgetCap) || 0;
   document.getElementById('budgetCapInput').value = cap || '';
   const pct = cap > 0 ? Math.min(100, Math.round((total / cap) * 100)) : 0;
   document.getElementById('budgetCapBar').style.width = pct + '%';
-  const wrap = document.getElementById('budgetCapBarWrap');
+  document.getElementById('budgetCapBarWrap').className = 'progress ' + (pct >= 100 ? 'progress-error' : pct >= 80 ? 'progress-warning' : '');
   const status = document.getElementById('budgetCapStatus');
-  wrap.className = 'progress ' + (pct >= 100 ? 'progress-error' : pct >= 80 ? 'progress-warning' : '');
   status.textContent = cap === 0 ? 'غير محدد' : pct >= 100 ? 'تجاوزت السقف!' : pct >= 80 ? 'قربت من السقف' : 'آمن';
   status.style.color = pct >= 100 ? 'var(--error)' : pct >= 80 ? 'var(--warning)' : 'var(--success)';
   document.getElementById('budgetCapText').textContent = cap > 0 ? `استخدمت ${total.toLocaleString('ar-EG')} من ${cap.toLocaleString('ar-EG')} ج.م (${pct}%)` : 'حدد سقفك الشهري عشان ينبهك.';
 
-  // Savings
   const sg = state.savingsGoal || { name: 'هدف توفير', target: 0, current: 0 };
   document.getElementById('savingsNameInput').value = sg.name || '';
   document.getElementById('savingsTargetInput').value = sg.target || '';
@@ -1017,9 +1400,12 @@ function renderSettings() {
   const r = document.querySelector(`input[name="aiMode"][value="${m}"]`); if (r) r.checked = true;
   document.getElementById('geminiKeyInput').value = state.settings.geminiKey || '';
   document.getElementById('geminiModelInput').value = state.settings.geminiModel || 'gemini-2.5-flash';
+  document.getElementById('claudeKeyInput').value = state.settings.claudeKey || '';
+  document.getElementById('claudeModelInput').value = state.settings.claudeModel || 'claude-haiku-4-5-20251001';
   document.getElementById('ollamaUrlInput').value = state.settings.ollamaUrl || 'http://localhost:11434';
   document.getElementById('ollamaModelInput').value = state.settings.ollamaModel || 'gemma3:4b';
   document.getElementById('geminiConfig').classList.toggle('hidden', m !== 'gemini' && m !== 'auto');
+  document.getElementById('claudeConfig').classList.toggle('hidden', m !== 'claude' && m !== 'auto');
   document.getElementById('ollamaConfig').classList.toggle('hidden', m !== 'ollama' && m !== 'auto');
 }
 function saveAiSettings(notify = false) {
@@ -1027,31 +1413,32 @@ function saveAiSettings(notify = false) {
   state.settings.aiMode = sel ? sel.value : 'auto';
   state.settings.geminiKey = document.getElementById('geminiKeyInput').value.trim();
   state.settings.geminiModel = document.getElementById('geminiModelInput').value.trim() || 'gemini-2.5-flash';
+  state.settings.claudeKey = document.getElementById('claudeKeyInput').value.trim();
+  state.settings.claudeModel = document.getElementById('claudeModelInput').value.trim() || 'claude-haiku-4-5-20251001';
   state.settings.ollamaUrl = document.getElementById('ollamaUrlInput').value.trim() || 'http://localhost:11434';
   state.settings.ollamaModel = document.getElementById('ollamaModelInput').value.trim() || 'gemma3:4b';
   saveState(); renderSettings(); updateStats();
   if (notify) { logAudit(`حفظ إعدادات الذكاء (${state.settings.aiMode}).`); showToast('تم الحفظ!'); }
 }
 function exportBackup() {
-  const clone = JSON.parse(JSON.stringify(state)); clone.settings.geminiKey = '';
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(clone, null, 2)], { type: 'application/json' }));
-  a.download = `awn-backup-${todayKey()}.json`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
-  logAudit('تحميل نسخة احتياطية.'); showToast('تم تنزيل النسخة الاحتياطية!');
+  const clone = JSON.parse(JSON.stringify(state)); clone.settings.geminiKey = ''; clone.settings.claudeKey = '';
+  downloadOrSaveFile(`awn-backup-${todayKey()}.json`, JSON.stringify(clone, null, 2), 'application/json');
+  logAudit('تصدير نسخة احتياطية JSON.'); showToast('تم تجهيز النسخة الاحتياطية!');
 }
 function importBackup(e) {
-  const file = e.target.files?.[0]; if (!file) return;
+  const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
-      const oldKey = state.settings.geminiKey;
-      state = { ...defaultState(), ...parsed };
-      if (!state.settings.geminiKey && oldKey) state.settings.geminiKey = oldKey;
+      const oldG = state.settings.geminiKey, oldC = state.settings.claudeKey;
+      state = { ...defaultState(), ...parsed, settings: { ...defaultState().settings, ...(parsed.settings || {}) } };
+      if (!state.settings.geminiKey && oldG) state.settings.geminiKey = oldG;
+      if (!state.settings.claudeKey && oldC) state.settings.claudeKey = oldC;
       vaultKey = null; vaultEntries = []; saveState(); renderAll(); showToast('تم استرجاع النسخة الاحتياطية!');
     } catch { showToast('ملف غير صالح.'); }
   };
-  reader.readAsText(file); e.target.value = '';
+  reader.readAsText(file);
 }
 function confirmResetAll() {
   if (confirm('متأكد من مسح كل البيانات والخزنة؟')) {
@@ -1064,17 +1451,19 @@ function renderAuditLog() {
 }
 
 function renderAll() {
-  renderAgents(); renderChat(); renderPrayers(); renderHabits(); renderShopping();
+  renderAgents(); renderChat(); renderPrayers(); renderPomodoro(); renderHabits(); renderShopping();
   renderSkills(); renderTasks(); renderApprovals(); renderVideos();
-  renderApps(); renderSecurityChecklist(); renderMemories(); renderExpenses();
-  renderSettings(); renderAuditLog(); renderVaultView(); updateStats();
+  renderApps(); renderAccountsMonitor(); renderSecurityChecklist();
+  renderMemories(); renderExpenses(); renderSettings(); renderAuditLog(); renderVaultView(); updateStats();
 }
 
 applyTheme(localStorage.getItem(THEME_KEY));
 renderAll();
-const initialHash = location.hash.replace('#', '');
-switchTab(['chat', 'daily', 'videos', 'tasks', 'skills', 'vault', 'apps', 'memory', 'settings'].includes(initialHash) ? initialHash : 'chat');
-setInterval(() => { renderPrayers(); renderBriefing(); }, 60000);
+if (!handleSharedIncoming()) {
+  const initialHash = location.hash.replace('#', '');
+  switchTab(['chat', 'daily', 'videos', 'tasks', 'skills', 'vault', 'apps', 'memory', 'settings'].includes(initialHash) ? initialHash : 'chat');
+}
+setInterval(() => { renderPrayers(); renderBriefing(); checkPrayerNotification(); }, 60000);
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

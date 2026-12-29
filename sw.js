@@ -1,5 +1,5 @@
 // Awn (عَوْن) Offline Service Worker
-const CACHE_NAME = 'awn-pwa-v3';
+const CACHE_NAME = 'awn-pwa-v4';
 const ASSETS = [
   './',
   './index.html',

@@ -41,7 +41,7 @@
     <!-- Navigation -->
     <nav class="nav-tabs" aria-label="أقسام التطبيق">
       <button class="tab-btn active" data-tab="chat" onclick="switchTab('chat')">المساعد والفريق</button>
-      <button class="tab-btn" data-tab="daily" onclick="switchTab('daily')">الصلاة والأسعار</button>
+      <button class="tab-btn" data-tab="daily" onclick="switchTab('daily')">يومي وأدواتي</button>
       <button class="tab-btn" data-tab="videos" onclick="switchTab('videos')">فيديوهاتي ودرايف <span id="navVideosCount"></span></button>
       <button class="tab-btn" data-tab="tasks" onclick="switchTab('tasks')">مهامي ومصالحي <span id="navTasksCount"></span></button>
       <button class="tab-btn" data-tab="skills" onclick="switchTab('skills')">مهاراتي وتليجرام</button>
@@ -81,7 +81,10 @@
             <h2 class="section-title">فريق الوكلاء (اختر التخصص اللي عاوزه)</h2>
             <p class="section-desc">بدل موظف واحد بيعمل كل حاجة، عندك فريق كامل يشتغل معاك حسب المهمة.</p>
           </div>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="clearChat()">مسح المحادثة</button>
+          <div class="row">
+            <button id="btnHandsFree" type="button" class="toggle-pill" onclick="toggleHandsFree()" title="رد صوتي تلقائي بدون ما تدوس">رد صوتي تلقائي: مقفول</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="clearChat()">مسح المحادثة</button>
+          </div>
         </div>
 
         <div id="agentStrip" class="agent-strip"></div>
@@ -96,10 +99,25 @@
 
         <div id="chatMessages" class="chat-log"></div>
 
+        <div id="imgPreviewBar" class="img-preview-bar hidden">
+          <div class="row">
+            <img id="imgPreviewThumb" class="img-preview-thumb" alt="معاينة الصورة" />
+            <div class="small">
+              <div class="bold" id="imgPreviewName">صورة جاهزة للتحليل</div>
+              <div class="muted">اكتب سؤالك أو سيبها فاضية لتقرأ الفاتورة/الصورة (عبر Gemini Vision).</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="clearChatImage()">إزالة</button>
+        </div>
+
         <form onsubmit="handleChatSubmit(event)" class="row" style="flex-wrap:nowrap;">
-          <button id="btnVoice" type="button" class="btn" onclick="toggleVoiceInput()" title="إدخال صوتي بالعربي">صوت</button>
-          <input id="chatInput" class="input" type="text" autocomplete="off" placeholder="اكتب أمرك بالمصري أو الصق رابط فيديو..." />
-          <button id="btnSendChat" type="submit" class="btn btn-primary">إرسال</button>
+          <label class="btn" title="تصوير فاتورة أو منتج أو اختيار صورة" style="margin:0; flex-shrink:0;">
+            صورة
+            <input id="imgUploadInput" type="file" accept="image/*" capture="environment" onchange="handleImageSelected(event)" class="hidden" />
+          </label>
+          <button id="btnVoice" type="button" class="btn" onclick="toggleVoiceInput()" title="إدخال صوتي بالعربي" style="flex-shrink:0;">صوت</button>
+          <input id="chatInput" class="input" type="text" autocomplete="off" placeholder="اكتب أمرك بالمصري أو الصق رابط فيديو أو صوّر فاتورة..." />
+          <button id="btnSendChat" type="submit" class="btn btn-primary" style="flex-shrink:0;">إرسال</button>
         </form>
         <p id="voiceStatus" class="small text-link hidden" style="margin:0"></p>
       </div>
@@ -114,23 +132,48 @@
             <h2 class="section-title">مواقيت الصلاة (حساب فلكي أوفلاين 100%)</h2>
             <p class="section-desc" id="nextPrayerBanner">جاري الحساب...</p>
           </div>
-          <select id="citySelect" class="select" style="width:auto; min-width:140px" onchange="changeCity(this.value)">
-            <option value="cairo">القاهرة</option>
-            <option value="giza">الجيزة</option>
-            <option value="alex">الإسكندرية</option>
-            <option value="mansoura">المنصورة</option>
-            <option value="tanta">طنطا</option>
-            <option value="portsaid">بورسعيد</option>
-            <option value="asyut">أسيوط</option>
-            <option value="luxor">الأقصر</option>
-            <option value="aswan">أسوان</option>
-            <option value="sharm">شرم الشيخ</option>
-            <option value="riyadh">الرياض</option>
-            <option value="dubai">دبي</option>
-            <option value="amman">عمّان</option>
-          </select>
+          <div class="row">
+            <button id="btnPrayerNotify" type="button" class="toggle-pill" onclick="togglePrayerNotifications()">تنبيهات الصلاة: مقفول</button>
+            <select id="citySelect" class="select" style="width:auto; min-width:130px" onchange="changeCity(this.value)">
+              <option value="cairo">القاهرة</option>
+              <option value="giza">الجيزة</option>
+              <option value="alex">الإسكندرية</option>
+              <option value="mansoura">المنصورة</option>
+              <option value="tanta">طنطا</option>
+              <option value="portsaid">بورسعيد</option>
+              <option value="asyut">أسيوط</option>
+              <option value="luxor">الأقصر</option>
+              <option value="aswan">أسوان</option>
+              <option value="sharm">شرم الشيخ</option>
+              <option value="riyadh">الرياض</option>
+              <option value="dubai">دبي</option>
+              <option value="amman">عمّان</option>
+            </select>
+          </div>
         </div>
         <div id="prayerGrid" class="prayer-grid"></div>
+      </div>
+
+      <!-- Pomodoro Focus Timer -->
+      <div class="card stack">
+        <div class="row-between">
+          <div>
+            <h2 class="section-title">مؤقت التركيز (Pomodoro)</h2>
+            <p class="section-desc">اشتغل بتركيز 25 دقيقة وارتاح 5 دقايق — تنبيه صوتي تلقائي عند النهاية.</p>
+          </div>
+          <span class="badge">جلسات اليوم: <strong id="pomoSessionsCount">0</strong></span>
+        </div>
+        <div class="row" style="justify-content:center;">
+          <button type="button" class="filter-btn active" data-pomo="25" onclick="setPomodoroMode(25, 'شغل عميق', this)">شغل 25 د</button>
+          <button type="button" class="filter-btn" data-pomo="5" onclick="setPomodoroMode(5, 'راحة قصيرة', this)">راحة 5 د</button>
+          <button type="button" class="filter-btn" data-pomo="15" onclick="setPomodoroMode(15, 'راحة طويلة', this)">راحة 15 د</button>
+        </div>
+        <div id="pomoLabel" class="small muted" style="text-align:center;">شغل عميق</div>
+        <div id="pomoDisplay" class="pomo-display">25:00</div>
+        <div class="row" style="justify-content:center;">
+          <button id="btnPomoStart" type="button" class="btn btn-primary" onclick="togglePomodoro()">ابدأ التركيز</button>
+          <button type="button" class="btn" onclick="resetPomodoro()">إعادة</button>
+        </div>
       </div>
 
       <!-- Daily Habits -->
@@ -168,6 +211,42 @@
           <button type="submit" class="btn btn-primary">+ راقب</button>
         </form>
         <div id="shoppingList" class="stack-sm"></div>
+      </div>
+
+      <!-- Egyptian Finance Calculators: Installments + Zakat -->
+      <div class="grid-2">
+        <div class="card stack">
+          <div>
+            <h2 class="section-title">حاسبة الأقساط والفوائد</h2>
+            <p class="section-desc">قبل ما تقسّط أي حاجة، اعرف هتدفع كام زيادة فعلياً.</p>
+          </div>
+          <div class="grid-2">
+            <input id="instPrice" class="input" type="number" min="0" placeholder="سعر الكاش (ج.م)" oninput="calcInstallment()" />
+            <input id="instDown" class="input" type="number" min="0" placeholder="المقدم (ج.م)" oninput="calcInstallment()" />
+            <input id="instMonths" class="input" type="number" min="1" value="12" placeholder="عدد الشهور" oninput="calcInstallment()" />
+            <input id="instMonthly" class="input" type="number" min="0" placeholder="القسط الشهري الفعلي (ج.م)" oninput="calcInstallment()" />
+          </div>
+          <div id="instResult" class="calc-result">
+            <div class="calc-box"><div class="small muted">إجمالي المدفوع</div><div class="val" id="instTotal">—</div></div>
+            <div class="calc-box"><div class="small muted">الزيادة/الفائدة</div><div class="val text-warning" id="instExtra">—</div></div>
+            <div class="calc-box"><div class="small muted">نسبة الزيادة</div><div class="val text-error" id="instPct">—</div></div>
+            <div class="calc-box"><div class="small muted">سعر التمويل</div><div class="val" id="instFinanced">—</div></div>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <div>
+            <h2 class="section-title">حاسبة الزكاة (2.5% أوفلاين)</h2>
+            <p class="section-desc">النصاب = قيمة 85 جرام ذهب عيار 24.</p>
+          </div>
+          <div class="grid-2">
+            <input id="zakatGoldPrice" class="input" type="number" min="0" value="4200" placeholder="سعر جرام عيار 24 (ج.م)" oninput="calcZakat()" />
+            <input id="zakatCash" class="input" type="number" min="0" placeholder="النقد والمدخرات (ج.م)" oninput="calcZakat()" />
+            <input id="zakatAssets" class="input" type="number" min="0" placeholder="ذهب/استثمارات للزكاة (ج.م)" oninput="calcZakat()" />
+            <input id="zakatDebt" class="input" type="number" min="0" placeholder="الديون المستحقة عليك (ج.م)" oninput="calcZakat()" />
+          </div>
+          <div id="zakatResult" class="alert alert-success small">أدخل بياناتك لحساب الزكاة والنصاب فوراً.</div>
+        </div>
       </div>
     </section>
 
@@ -365,6 +444,27 @@
         <div id="appsGrid" class="grid-3"></div>
       </div>
 
+      <!-- Account Health & Security Monitor (NO passwords stored!) -->
+      <div class="card stack">
+        <div class="row-between">
+          <div>
+            <h2 class="section-title">لوحة مراقبة حساباتي (بدون حفظ أي باسورد!)</h2>
+            <p class="section-desc">تابع حالة كل حساب (2FA، آخر تغيير باسورد، آخر مراجعة للأجهزة) — ينبهك لو حساب محتاج مراجعة.</p>
+          </div>
+          <span id="accountsHealthBadge" class="badge">صحة الحسابات: —</span>
+        </div>
+        <form onsubmit="addMonitoredAccount(event)" class="form-grid form-grid-task">
+          <input id="accName" class="input" required type="text" placeholder="اسم الحساب (مثال: فيسبوك الشخصي)" />
+          <input id="accHandle" class="input" type="text" placeholder="الإيميل أو المعرّف (للمعرفة فقط)" />
+          <select id="acc2fa" class="select">
+            <option value="on">2FA مفعّل</option>
+            <option value="off">2FA غير مفعّل</option>
+          </select>
+          <button type="submit" class="btn btn-primary">+ راقب</button>
+        </form>
+        <div id="accountsMonitorList" class="stack-sm"></div>
+      </div>
+
       <div class="card stack">
         <div class="row-between">
           <div>
@@ -476,30 +576,44 @@
         <div class="grid-2">
           <label class="radio-card">
             <input type="radio" name="aiMode" value="auto" onchange="saveAiSettings()" />
-            <div><div class="bold">توجيه ذكي تلقائي (الأفضل!)</div><div class="small muted">يستخدم Gemini لو فيه مفتاح، ولو مفيش يجرب Ollama، ولو مفيش يشتغل محلي بسلاسة.</div></div>
-          </label>
-          <label class="radio-card">
-            <input type="radio" name="aiMode" value="local" onchange="saveAiSettings()" />
-            <div><div class="bold">وضع محلي فقط (مجاني وأوفلاين)</div><div class="small muted">بدون نت أو مفاتيح لتنفيذ المهام والفيديوهات والصلاة وفحص النصب.</div></div>
+            <div><div class="bold">توجيه ذكي تلقائي (الأسرع والأذكى!)</div><div class="small muted">يجرّب Claude أو Gemini بوضع Streaming السريع، ولو مفيش يجرب Ollama ثم المحلي.</div></div>
           </label>
           <label class="radio-card">
             <input type="radio" name="aiMode" value="gemini" onchange="saveAiSettings()" />
-            <div><div class="bold">Gemini API (باقة جوجل المجانية)</div><div class="small muted">ممتاز في اللهجة المصرية والكتابة والتحليل.</div></div>
+            <div><div class="bold">Gemini Flash (فائق السرعة ومجاني)</div><div class="small muted">بث لحظي للكلمات (Streaming) + قراءة صور الفواتير بالـ Vision.</div></div>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="aiMode" value="claude" onchange="saveAiSettings()" />
+            <div><div class="bold">Claude API (Anthropic كلاود)</div><div class="small muted">ذكاء عالي جداً في التحليل والبرمجة والكتابة والمراجعة (بمفتاحك الخاص).</div></div>
           </label>
           <label class="radio-card">
             <input type="radio" name="aiMode" value="ollama" onchange="saveAiSettings()" />
             <div><div class="bold">Ollama (كمبيوترك الخاص)</div><div class="small muted">يشتغل أوفلاين 100% على اللابتوب بموديلات مفتوحة المصدر.</div></div>
           </label>
+          <label class="radio-card" style="grid-column: 1 / -1;">
+            <input type="radio" name="aiMode" value="local" onchange="saveAiSettings()" />
+            <div><div class="bold">وضع محلي فقط (مجاني وأوفلاين بالكامل)</div><div class="small muted">بدون نت أو مفاتيح لتنفيذ المهام والفيديوهات والصلاة وفحص النصب والمحاسبة.</div></div>
+          </label>
         </div>
 
         <div id="geminiConfig" class="divider stack-sm hidden">
-          <label class="small bold">مفتاح Gemini API</label>
+          <label class="small bold">مفتاح Gemini API (مجاني وسريع + يدعم تصوير الفواتير)</label>
           <div class="row">
             <input id="geminiKeyInput" class="input mono" style="flex:1; min-width:200px" type="password" placeholder="AIza..." />
             <input id="geminiModelInput" class="input mono" style="width:175px" type="text" value="gemini-2.5-flash" />
             <button type="button" class="btn btn-primary" onclick="saveAiSettings(true)">حفظ</button>
           </div>
           <div class="small muted">احصل على مفتاحك مجاناً من: <a class="text-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a></div>
+        </div>
+
+        <div id="claudeConfig" class="divider stack-sm hidden">
+          <label class="small bold">مفتاح Claude API (Anthropic)</label>
+          <div class="row">
+            <input id="claudeKeyInput" class="input mono" style="flex:1; min-width:200px" type="password" placeholder="sk-ant-..." />
+            <input id="claudeModelInput" class="input mono" style="width:205px" type="text" value="claude-haiku-4-5-20251001" />
+            <button type="button" class="btn btn-primary" onclick="saveAiSettings(true)">حفظ</button>
+          </div>
+          <div class="small muted">المفتاح محفوظ على جهازك فقط. استخدم <code>claude-haiku-4-5-20251001</code> لأقصى سرعة أو <code>claude-sonnet-4-5-20250929</code> لأقوى تحليل. المفتاح من: <a class="text-link" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">Anthropic Console</a></div>
         </div>
 
         <div id="ollamaConfig" class="divider stack-sm hidden">
@@ -512,9 +626,32 @@
         </div>
       </div>
 
+      <!-- Encrypted Cross-Device Sync (AES-GCM 256) -->
       <div class="card stack">
-        <h2 class="section-title">ملكية بياناتك (النسخ الاحتياطي والنقل بين أجهزتك)</h2>
-        <p class="section-desc">احفظ ملف JSON وانقله بين الآيفون والأندرويد واللابتوب (الخزنة تظل مشفّرة داخل الملف).</p>
+        <div>
+          <h2 class="section-title">مزامنة مشفّرة (AES-256) بين الآيفون والأندرويد واللابتوب</h2>
+          <p class="section-desc">يشفّر كل بياناتك بكلمة سر المزامنة قبل ما تطلع من جهازك — انسخ الكود المشفّر أو احفظ ملف <code>.awn</code> وانقله عبر واتساب/تليجرام/درايف بأمان تام!</p>
+        </div>
+        <div class="row">
+          <input id="syncPasswordInput" class="input" style="flex:1; min-width:190px" type="password" placeholder="كلمة سر المزامنة (6 حروف أو أكثر)" />
+          <button type="button" class="btn btn-primary" onclick="exportEncryptedSyncCode()">توليد ونسخ كود مشفّر</button>
+          <button type="button" class="btn" onclick="exportEncryptedSyncFile()">حفظ ملف .awn</button>
+        </div>
+        <div class="divider stack-sm">
+          <textarea id="syncImportText" class="textarea mono" rows="2" placeholder="الصق كود المزامنة المشفّر (AWN1:...) هنا لاسترجاع بياناتك من جهازك الآخر..."></textarea>
+          <div class="row">
+            <button type="button" class="btn btn-success" onclick="importEncryptedSyncCode()">فك التشفير واسترجاع البيانات</button>
+            <label class="btn" style="margin:0">
+              استرجاع من ملف .awn
+              <input type="file" accept=".awn,.txt,text/plain" onchange="importEncryptedSyncFile(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card stack">
+        <h2 class="section-title">ملكية بياناتك (نسخة احتياطية JSON سريعة)</h2>
+        <p class="section-desc">احفظ ملف JSON وانقله بين أجهزتك (الخزنة تظل مشفّرة داخل الملف، ومفاتيح API لا تُصدَّر لحمايتك).</p>
         <div class="row">
           <button type="button" class="btn btn-primary" onclick="exportBackup()">تحميل نسخة احتياطية</button>
           <label class="btn" style="margin:0">

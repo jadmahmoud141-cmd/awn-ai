@@ -1,7 +1,7 @@
 {
-  "name": "عَوْن — وكيلك الشخصي الخاص",
+  "name": "عَوْن — وكيلك الشخصي الشامل",
   "short_name": "عَوْن",
-  "description": "وكيلك الشخصي الذكي الخاص بك بالكامل: مهام، خزنة مشفّرة، حماية حسابات، ميزانية بالجنيه، وأرشيف فيديوهات مع Google Drive.",
+  "description": "وكيلك الشخصي الذكي الشامل على الآيفون والأندرويد واللابتوب: فريق وكلاء، مشاركة فيديوهات مباشرة لدرايف، كاميرا فواتير، خزنة AES-256، بومودورو، ومزامنة مشفّرة.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",
@@ -24,6 +24,16 @@
       "purpose": "any maskable"
     }
   ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
   "shortcuts": [
     {
       "name": "المساعد الذكي",
@@ -32,6 +42,10 @@
     {
       "name": "فيديوهاتي ودرايف",
       "url": "./index.html#videos"
+    },
+    {
+      "name": "يومي وأدواتي",
+      "url": "./index.html#daily"
     },
     {
       "name": "الخزنة المشفّرة",
